@@ -5,13 +5,13 @@ await suite("missions", async (t) => {
   const { page, check } = t;
   await t.signIn();
   await page.getByText("No missions yet").waitFor();
-  check("new account sees an empty Today with the add form open", await page.getByLabel("Mission").isVisible());
+  check("new account sees an empty Today with the add form open", await page.getByLabel("Mission", { exact: true }).isVisible());
   await t.shot("1-empty");
 
   await page.getByRole("button", { name: "Add mission" }).click();
   check("empty title is rejected", (await page.locator("p[role=alert]").first().innerText()).length > 0);
 
-  await page.getByLabel("Mission").fill("Finish PhD application revisions");
+  await page.getByLabel("Mission", { exact: true }).fill("Finish PhD application revisions");
   await page.getByRole("button", { name: "90m" }).click();
   await page.getByRole("button", { name: "Critical" }).click();
   await page.getByRole("button", { name: "Hard" }).click();
@@ -19,16 +19,16 @@ await suite("missions", async (t) => {
   check("form previews the XP (hard × critical = 52)", worth.includes("+52 XP"), worth);
   await page.getByRole("button", { name: "Add mission" }).click();
   await page.getByText("Finish PhD application revisions").waitFor();
-  check("form clears after saving", (await page.getByLabel("Mission").inputValue()) === "");
+  check("form clears after saving", (await page.getByLabel("Mission", { exact: true }).inputValue()) === "");
 
-  await page.getByLabel("Mission").fill("Reply to advisor's email");
+  await page.getByLabel("Mission", { exact: true }).fill("Reply to advisor's email");
   await page.getByRole("button", { name: "Custom" }).click();
   await page.getByLabel("Minutes").fill("10");
   await page.getByRole("button", { name: "Easy" }).click();
   await page.getByRole("button", { name: "Add mission" }).click();
   await page.getByText("Reply to advisor's email").waitFor();
   check("a 10-minute mission is marked as a quick task", await page.getByText("Quick task · ½ XP").isVisible());
-  await page.getByLabel("Mission").fill("Read one research paper");
+  await page.getByLabel("Mission", { exact: true }).fill("Read one research paper");
   await page.getByRole("button", { name: "Add mission" }).click();
   await page.getByText("Read one research paper").waitFor();
 
@@ -41,7 +41,7 @@ await suite("missions", async (t) => {
   await t.shot("2-today");
 
   await page.getByRole("button", { name: "Edit Read one research paper" }).click();
-  await page.getByLabel("Mission").first().fill("Read two research papers");
+  await page.getByLabel("Mission", { exact: true }).first().fill("Read two research papers");
   await page.getByRole("button", { name: "Save changes" }).click();
   await page.getByText("Read two research papers").waitFor();
   check("editing a mission saves the new title", true);

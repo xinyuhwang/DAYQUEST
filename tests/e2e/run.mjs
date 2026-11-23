@@ -8,7 +8,7 @@ import { readdirSync } from "node:fs";
 import { APP, MAILPIT, sql } from "./lib.mjs";
 
 const dir = new URL(".", import.meta.url).pathname;
-const ORDER = ["auth", "missions", "xp", "checkin", "focus", "wrapup", "settings"];
+const ORDER = ["auth", "missions", "xp", "checkin", "focus", "wrapup", "settings", "punchcard"];
 const available = readdirSync(dir).filter((f) => f.endsWith(".e2e.mjs")).map((f) => f.replace(".e2e.mjs", ""));
 const wanted = process.argv.slice(2);
 const unknown = wanted.filter((w) => !available.includes(w));

@@ -2,7 +2,8 @@ import { Suspense } from "react";
 import { DayView } from "@/components/today/DayView";
 import { DaySkeleton } from "@/components/today/DaySkeleton";
 import { formatDayLabel } from "@/lib/format";
-import { getDayContext, getLatestCheckin, getTotalXp, listMissions } from "@/lib/missions/server";
+import { getDayContext, getLatestCheckin, getTotalXp, listMissions, listUnfinishedBefore } from "@/lib/missions/server";
+import { getPunchCard } from "@/lib/punch/server";
 import { getOpenSession } from "@/lib/focus/server";
 import { getWrapUpState } from "@/lib/reflection/server";
 import { getDayXp } from "@/lib/xp/sync";
@@ -24,13 +25,15 @@ async function Day({ searchParams }: { searchParams: PageProps<"/">["searchParam
 
   const ctx = await getDayContext();
   const dayKey = view === "today" ? ctx.today : ctx.tomorrow;
-  const [missions, totalXp, checkin, todayXp, focusSession, wrapUp] = await Promise.all([
+  const [missions, totalXp, checkin, todayXp, focusSession, wrapUp, unfinished, punchCard] = await Promise.all([
     listMissions(ctx, dayKey),
     getTotalXp(ctx),
     view === "today" ? getLatestCheckin(ctx, ctx.today) : Promise.resolve(null),
     view === "today" ? getDayXp(ctx, ctx.today) : Promise.resolve(null),
     getOpenSession(ctx),
     view === "today" ? getWrapUpState(ctx) : Promise.resolve(null),
+    view === "today" ? listUnfinishedBefore(ctx, ctx.today) : Promise.resolve([]),
+    view === "today" ? getPunchCard(ctx) : Promise.resolve(null),
   ]);
 
   return (
@@ -44,6 +47,8 @@ async function Day({ searchParams }: { searchParams: PageProps<"/">["searchParam
       todayXp={todayXp}
       focusSession={focusSession && { taskId: focusSession.taskId, taskTitle: focusSession.taskTitle }}
       wrapUp={wrapUp}
+      unfinished={unfinished}
+      punchCard={punchCard}
     />
   );
 }

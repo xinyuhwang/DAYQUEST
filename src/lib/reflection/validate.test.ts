@@ -19,9 +19,9 @@ describe("parseWrapUpForm", () => {
   });
 
   it("allows no notes and nothing carried", () => {
-    expect(parseWrapUpForm(form([["day", "yesterday"]]))).toEqual({
+    expect(parseWrapUpForm(form([["day", "today"]]))).toEqual({
       ok: true,
-      value: { day: "yesterday", notes: "", carry: [] },
+      value: { day: "today", notes: "", carry: [] },
     });
   });
 
@@ -32,6 +32,7 @@ describe("parseWrapUpForm", () => {
 
   it("rejects an unknown day, bad ids and overlong notes", () => {
     expect(parseWrapUpForm(form([["day", "2026-11-18"]])).ok).toBe(false);
+    expect(parseWrapUpForm(form([["day", "yesterday"]])).ok).toBe(false);
     expect(parseWrapUpForm(form([["day", "today"], ["carry", "not-a-uuid"]])).ok).toBe(false);
     expect(parseWrapUpForm(form([["day", "today"], ["notes", "x".repeat(NOTES_MAX + 1)]])).ok).toBe(false);
   });

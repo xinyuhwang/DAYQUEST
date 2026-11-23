@@ -20,39 +20,51 @@ await suite("wrapup", async (t) => {
   await t.signIn();
   await page.getByText("No missions yet").waitFor();
 
-  // ---- Daytime: a missed yesterday shows up as loose ends.
+  // ---- Daytime: unfinished missions from every earlier day wait on Today.
   sql(`update public.profiles set timezone='${DAY_TZ}' where id='${uid()}'`);
-  let today = dayIn(DAY_TZ), yesterday = addDays(today, -1);
+  let today = dayIn(DAY_TZ), yesterday = addDays(today, -1), threeAgo = addDays(today, -3);
+  task("Write report", threeAgo, "critical", "planned", 0);
   task("Read paper", yesterday, "normal", "done", 0);
   task("Draft slides", yesterday, "important", "planned", 1);
   task("Tidy inbox", yesterday, "optional", "planned", 2);
   task("Morning run", today, "normal", "planned", 0);
   await page.reload();
-  await page.getByText("Yesterday's loose ends").waitFor();
+  const card = page.getByRole("region", { name: "Unfinished missions" });
+  await card.waitFor();
   check("daytime: no evening card, just the 8 PM hint",
     (await page.getByText("The evening reflection opens at 8 PM.").isVisible()) && (await page.getByRole("region", { name: "Evening reflection" }).count()) === 0);
-  check("missed yesterday shows its 2 unfinished missions", await page.getByText("2 missions were left unfinished").isVisible());
-  await page.getByRole("button", { name: "Sort out yesterday" }).click();
-  check("important starts ticked, optional unticked",
-    (await page.getByRole("checkbox", { name: /Draft slides/ }).isChecked()) && !(await page.getByRole("checkbox", { name: /Tidy inbox/ }).isChecked()));
-  check("live preview counts carried time", await page.getByText("Today will have 1h planned, including 30m carried over.").isVisible());
-  await t.shot("1-yesterday");
-  await page.getByRole("button", { name: /Wrap up yesterday/ }).click();
-  await page.getByText("Yesterday's loose ends").waitFor({ state: "detached" });
+  check("unfinished missions from 3 days ago and yesterday are all kept",
+    await card.getByText("3 missions from earlier days are still waiting.").isVisible());
+  await card.getByRole("button", { name: "Review" }).click();
+  check("grouped by day, important/critical ticked, optional unticked",
+    (await card.getByRole("region").count()) === 2 &&
+    (await card.getByRole("checkbox", { name: /Write report/ }).isChecked()) &&
+    (await card.getByRole("checkbox", { name: /Draft slides/ }).isChecked()) &&
+    !(await card.getByRole("checkbox", { name: /Tidy inbox/ }).isChecked()));
+  check("live preview counts what's brought over", await card.getByText("Today will have 1h 30m planned, including 1h brought over.").isVisible());
+  await t.shot("1-unfinished");
+
+  page.once("dialog", (d) => d.accept());
+  await card.getByRole("button", { name: "Let go of Tidy inbox" }).click();
+  await card.getByText("2 missions from earlier days are still waiting.").waitFor();
+  check("letting go removes it from the list (kept as dropped)",
+    sql(`select status from public.tasks where user_id='${uid()}' and title='Tidy inbox'`) === "dropped");
+
+  await card.getByRole("button", { name: "Bring 2 into today" }).click();
+  await card.waitFor({ state: "detached" });
   const titles = await missionTitles();
-  check("carried mission joins today with a Carried over chip",
-    titles.includes("Draft slides") && (await page.getByText("↻ Carried over").count()) === 1, titles.join(", "));
-  check("unticked mission stays on yesterday; original marked carried_over",
-    sql(`select string_agg(title || ':' || status, ',' order by sort_order) from public.tasks where user_id='${uid()}' and planned_date='${yesterday}'`) ===
-      "Read paper:done,Draft slides:carried_over,Tidy inbox:planned");
-  check("+10 reflection bonus lands on yesterday", reflBonus(yesterday) === "10" && reflBonus(today) === "0");
+  check("both join today with a Carried over tag",
+    titles.includes("Write report") && titles.includes("Draft slides") && (await page.getByText("↻ Carried over").count()) === 2, titles.join(", "));
+  check("the originals stay on their days as carried_over",
+    sql(`select string_agg(title || ':' || status, ',' order by planned_date, sort_order) from public.tasks where user_id='${uid()}' and planned_date < '${today}'`) ===
+      "Write report:carried_over,Read paper:done,Draft slides:carried_over,Tidy inbox:dropped");
+  check("no reflection bonus for sorting old missions", reflBonus(yesterday) === "0" && reflBonus(today) === "0");
 
   // ---- Evening: tonight's reflection.
   sql(`update public.profiles set timezone='${EVENING_TZ}' where id='${uid()}'`);
   sql(`delete from public.tasks where user_id='${uid()}'`);
   today = dayIn(EVENING_TZ);
   const tomorrow = addDays(today, 1);
-  sql(`insert into public.reflections (user_id, day) values ('${uid()}', '${addDays(today, -1)}') on conflict do nothing`);
   task("Write thesis intro", today, "critical", "planned", 0);
   task("Email advisor", today, "normal", "planned", 1);
   task("Organize photos", today, "optional", "planned", 2);

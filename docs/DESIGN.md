@@ -114,7 +114,8 @@ Five main areas:
   - ✅ **"Move to tomorrow"** on one of today's unfinished missions is a carry-over too, so moving a Critical mission away can't earn the bonus either. Moving the copy back to today undoes the carry.
   - ✅ A mission can't be moved or deleted while a focus session is running on it.
   - ✅ The reflection and the carry-over are written in one server-side transaction, once per day, so a double submit can't carry twice.
-  - ✅ **Missed evening:** if a day ended without a reflection and left unfinished missions, the next day's Today page shows "Yesterday's loose ends" to carry them into today. Doing that still earns that day's +10.
+  - ✅ **Unfinished missions are never lost.** Every unfinished mission from *any* earlier day appears in an **Unfinished missions** list on Today, grouped by day, whether or not that evening was wrapped up. The user **brings** chosen ones into today (a carry-over) or **lets go** of them (kept as `dropped` for history). Missions left unticked in the evening wrap-up wait in this list too.
+  - ✅ Sorting old missions earns no XP; the +10 is only for tonight's reflection.
   - ✅ The reflection is open from 20:00 until the rollover hour; the server enforces the window. Notes are optional.
 - **Un-checking** a completed mission reverses its XP with a compensating transaction (§5.5).
 
@@ -167,6 +168,7 @@ Duration is **not** a term in the task formula, because estimates are self-repor
 | Complete 2 focus sessions | +15 | once per day |
 | Finish a difficult project milestone | +50 | once per milestone |
 | Complete evening reflection | +10 | once per day |
+| Complete a mission 5 days in a row ✅ | +20 | on the 5th, 10th, 15th… day of a run |
 
 **Daily XP target** 🟡 = recommended workload minutes (§7.2) × 1 XP/min, rounded to the nearest 10. Example: 163 min → **160 XP**. A low-energy day therefore has a lower, still reachable target, which follows principle 3: energy changes the plan, not the reward.
 
@@ -544,6 +546,15 @@ Rules:
 ---
 
 ## 12. Growth & analytics
+
+### 12.1 Punch card ✅
+
+A month calendar on Today, from the day the account was created to today (earlier months through ‹ ›):
+
+- **Blue circle:** the user did the morning check-in that day.
+- **Star:** the user completed at least one mission planned for that day.
+- **Run:** consecutive starred days. Completing missions on 5 days in a row earns **+20 XP** (§5.3), again on day 10, 15 and so on. The bonus is a normal daily bonus: un-checking the day's last mission takes it back. The card says how far the next bonus is ("4-day run (through yesterday) · complete a mission today for +20 XP").
+- Missing a day just starts a new run; nothing earned is taken away.
 
 Measure growth, not only task count:
 

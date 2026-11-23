@@ -130,3 +130,36 @@ export async function getLatestCheckin(ctx: DayContext, day: string): Promise<La
     }),
   };
 }
+
+export interface UnfinishedMission extends Mission {
+  /** The day it was planned for ("YYYY-MM-DD"), before today. */
+  plannedDate: string;
+}
+
+/**
+ * Unfinished missions from every day before `before` (§4). They stay here
+ * until the user brings them into today or lets them go.
+ */
+export async function listUnfinishedBefore(ctx: DayContext, before: string): Promise<UnfinishedMission[]> {
+  const { data, error } = await ctx.supabase
+    .from("tasks")
+    .select("id, title, category, importance, difficulty, est_minutes, status, carried_from, planned_date")
+    .lt("planned_date", before)
+    .is("parent_id", null)
+    .in("status", ["planned", "active", "partial"])
+    .order("planned_date", { ascending: true })
+    .order("sort_order", { ascending: true })
+    .order("created_at", { ascending: true });
+  if (error) throw new Error(`Couldn't load unfinished missions: ${error.message}`);
+  return data.map((row) => ({
+    id: row.id,
+    title: row.title,
+    category: row.category,
+    importance: row.importance,
+    difficulty: row.difficulty,
+    estimatedMinutes: row.est_minutes,
+    status: row.status,
+    carriedOver: row.carried_from !== null,
+    plannedDate: row.planned_date,
+  }));
+}

@@ -4,7 +4,7 @@ import { suite } from "./lib.mjs";
 await suite("checkin", async (t) => {
   const { page, check, sql } = t;
   const capacity = page.locator("section", { has: page.getByText("Today's capacity") });
-  const preview = () => page.locator("p[aria-live=polite]").innerText();
+  const preview = () => page.locator("form p[aria-live=polite]").innerText();
   const target = () => sql(`select xp_target from public.daily_plans where user_id='${t.uid()}' order by created_at desc limit 1`);
   const bonus = () => sql(`select coalesce(sum(amount),0) from public.xp_transactions where user_id='${t.uid()}' and reason like 'bonus:xp_target%'`);
   const rate = async (energy, focus) => {
@@ -12,8 +12,8 @@ await suite("checkin", async (t) => {
     await page.getByRole("button", { name: focus, exact: true }).first().click();
   };
   async function add(title, minutes, importance, difficulty) {
-    if (!(await page.getByLabel("Mission").count())) await page.getByRole("button", { name: "+ Add a mission" }).click();
-    await page.getByLabel("Mission").fill(title);
+    if (!(await page.getByLabel("Mission", { exact: true }).count())) await page.getByRole("button", { name: "+ Add a mission" }).click();
+    await page.getByLabel("Mission", { exact: true }).fill(title);
     await page.getByRole("button", { name: `${minutes}m`, exact: true }).click();
     await page.getByRole("button", { name: importance, exact: true }).click();
     await page.getByRole("button", { name: difficulty, exact: true }).click();

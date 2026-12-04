@@ -19,6 +19,8 @@ export interface Mission {
   status: TaskStatus;
   /** Carried over from an earlier day's evening reflection. */
   carriedOver: boolean;
+  /** ISO time it was ticked off; null when not done. */
+  completedAt: string | null;
 }
 
 export interface LatestCheckin {
@@ -30,6 +32,8 @@ export interface LatestCheckin {
   recommendedMinutes: number;
   /** "14:05" in the user's zone. */
   time: string;
+  /** ISO time of the check-in: missions done after it use up its capacity. */
+  at: string;
 }
 
 /**
@@ -83,7 +87,7 @@ export type DayContext = Awaited<ReturnType<typeof getDayContext>>;
 export async function listMissions(ctx: DayContext, day: string): Promise<Mission[]> {
   const { data, error } = await ctx.supabase
     .from("tasks")
-    .select("id, title, category, importance, difficulty, est_minutes, status, carried_from")
+    .select("id, title, category, importance, difficulty, est_minutes, status, carried_from, completed_at")
     .eq("planned_date", day)
     .is("parent_id", null)
     .neq("status", "carried_over")
@@ -99,6 +103,7 @@ export async function listMissions(ctx: DayContext, day: string): Promise<Missio
     estimatedMinutes: row.est_minutes,
     status: row.status,
     carriedOver: row.carried_from !== null,
+    completedAt: row.status === "done" ? row.completed_at : null,
   }));
 }
 
@@ -128,6 +133,7 @@ export async function getLatestCheckin(ctx: DayContext, day: string): Promise<La
       hour: "numeric",
       minute: "2-digit",
     }),
+    at: data.created_at,
   };
 }
 
@@ -160,6 +166,7 @@ export async function listUnfinishedBefore(ctx: DayContext, before: string): Pro
     estimatedMinutes: row.est_minutes,
     status: row.status,
     carriedOver: row.carried_from !== null,
+    completedAt: null,
     plannedDate: row.planned_date,
   }));
 }

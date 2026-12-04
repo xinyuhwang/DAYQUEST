@@ -48,7 +48,8 @@ export function DayView({
 }) {
   // Checkbox taps update instantly; the server result replaces this on refresh.
   const [optimistic, setOptimisticDone] = useOptimistic(missions, (state, change: { id: string; done: boolean }) =>
-    state.map((m) => (m.id === change.id ? { ...m, status: change.done ? "done" : "planned" } : m)),
+    // A tick shown before the server answers has no time yet: it counts as just now.
+    state.map((m) => (m.id === change.id ? { ...m, status: change.done ? "done" : "planned", completedAt: null } : m)),
   );
   const [, startTransition] = useTransition();
   const toggle = (id: string, done: boolean) =>
@@ -155,6 +156,7 @@ export function DayView({
           checkin={checkin}
           plannedMinutes={plannedMinutes}
           remainingMinutes={optimistic.filter((m) => m.status !== "done").reduce((sum, m) => sum + m.estimatedMinutes, 0)}
+          usedMinutes={usedSince(optimistic, checkin?.at)}
           optionalOpen={optimistic.filter((m) => m.importance === "optional" && m.status !== "done").length}
         />
       )}
@@ -310,4 +312,17 @@ function LevelUpToast({ level, evolvedTo, onDone }: { level: number; evolvedTo: 
       </button>
     </div>
   );
+}
+
+/**
+ * Estimated minutes of missions finished since the check-in: the part of its
+ * capacity already spent. Missions done before a re-check-in are left out,
+ * since a re-check-in sizes only the time left.
+ */
+function usedSince(missions: Mission[], since: string | undefined): number {
+  if (!since) return 0;
+  const from = Date.parse(since);
+  return missions
+    .filter((m) => m.status === "done" && (m.completedAt === null || Date.parse(m.completedAt) >= from))
+    .reduce((sum, m) => sum + m.estimatedMinutes, 0);
 }

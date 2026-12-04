@@ -11,6 +11,15 @@ await suite("punchcard", async (t) => {
     page.getByRole("region", { name: "Punch card" }).getByRole("gridcell", {
       name: new RegExp(`^${new Date(`${day}T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", month: "long", day: "numeric" })}(,|$)`),
     });
+  // Early in a month, days a few back sit on the previous month's page.
+  const labelOf = async (day) => {
+    const card = page.getByRole("region", { name: "Punch card" });
+    const earlier = day.slice(0, 7) < today.slice(0, 7);
+    if (earlier) await card.getByRole("button", { name: "Previous month" }).click();
+    const label = await cell(day).getAttribute("aria-label");
+    if (earlier) await card.getByRole("button", { name: "Next month" }).click();
+    return label;
+  };
   const runText = () => page.getByRole("region", { name: "Punch card" }).locator("p[aria-live]").innerText();
 
   await t.signIn();
@@ -27,9 +36,9 @@ await suite("punchcard", async (t) => {
   await page.reload();
   await page.getByRole("region", { name: "Punch card" }).waitFor();
 
-  const twoAgo = await cell(addDays(today, -2)).getAttribute("aria-label");
+  const twoAgo = await labelOf(addDays(today, -2));
   check("a day with a check-in and a finished mission gets both marks", twoAgo.includes("checked in") && twoAgo.includes("mission completed"), twoAgo);
-  const fiveAgo = await cell(addDays(today, -5)).getAttribute("aria-label");
+  const fiveAgo = await labelOf(addDays(today, -5));
   check("a quiet day since signup has no marks", !fiveAgo.includes("checked in") && !fiveAgo.includes("mission completed"), fiveAgo);
   check("run so far: 4 days through yesterday, one mission today earns the bonus",
     (await runText()) === "4-day run (through yesterday) · complete a mission today for +20 XP", await runText());
@@ -42,7 +51,7 @@ await suite("punchcard", async (t) => {
   await page.getByText("+20 · 5-day run").waitFor({ timeout: 10000 });
   check("completing a mission on the 5th day in a row awards +20", runBonus() === "20");
   check("today gets a star and the run shows 5 days",
-    (await cell(today).getAttribute("aria-label")).includes("mission completed") && (await runText()).startsWith("5-day run · 5 more days"),
+    (await labelOf(today)).includes("mission completed") && (await runText()).startsWith("5-day run · 5 more days"),
     await runText());
   await t.shot("2-run");
 

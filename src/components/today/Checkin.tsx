@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useId, useState } from "react";
-import { calculateCapacity, capacityLimiters, checkLoad, type Mood, type Rating } from "@/engine";
+import { calculateCapacity, capacityLimiters, capacityUsage, checkLoad, fillSegments, type Mood, type Rating } from "@/engine";
 import { submitCheckin, type CheckinFormState } from "@/app/actions/checkin";
 import { Card, Chip, SectionLabel } from "@/components/ui";
 import { formatMinutes } from "@/lib/format";
@@ -13,12 +13,15 @@ export function CapacityCard({
   checkin,
   plannedMinutes,
   remainingMinutes,
+  usedMinutes,
   optionalOpen,
 }: {
   checkin: LatestCheckin | null;
   plannedMinutes: number;
   /** Minutes of missions not done yet: what the overload check compares, since a re-check-in sizes only the time left. */
   remainingMinutes: number;
+  /** Estimated minutes of missions done since the latest check-in. */
+  usedMinutes: number;
   /** Optional missions not done yet: the first ones to move when overloaded. */
   optionalOpen: number;
 }) {
@@ -65,7 +68,9 @@ export function CapacityCard({
     energy: checkin.energy,
     focus: checkin.focus,
   });
-  const load = checkLoad(remainingMinutes, checkin.recommendedMinutes);
+  const usage = capacityUsage(usedMinutes, checkin.recommendedMinutes);
+  // What's left to do has to fit in what's left of the recommendation.
+  const load = checkLoad(remainingMinutes, usage.leftMinutes);
   // The bar spans all the time the user gave, so the parts add up to it.
   const total = Math.max(1, checkin.availableMinutes);
   const parts: { label: string; minutes: number; className: string; style?: React.CSSProperties }[] = [
@@ -74,6 +79,12 @@ export function CapacityCard({
     { label: "Buffer", minutes: report.bufferMinutes, className: "bg-line" },
     ...(report.setAsideMinutes > 0 ? [{ label: "Set aside", minutes: report.setAsideMinutes, className: "", style: HATCH }] : []),
   ];
+  // Finished missions fill the bar from the left: deep work, light work, then buffer.
+  const filled = fillSegments(
+    [report.deepWorkMinutes, report.lightWorkMinutes, report.bufferMinutes],
+    usage.usedMinutes,
+  );
+  const pastCapacity = Math.max(0, usage.usedMinutes - report.capacityMinutes);
 
   return (
     <Card className="flex flex-col gap-4">
@@ -93,10 +104,37 @@ export function CapacityCard({
 
       <div className="flex flex-col gap-2">
         <div className="flex h-2.5 overflow-hidden rounded-full bg-surface-2" aria-hidden>
-          {parts.map((p) => (
-            <div key={p.label} className={p.className} style={{ ...p.style, width: `${(p.minutes / total) * 100}%` }} />
-          ))}
+          {parts.map((p, i) => {
+            const used = filled[i] ?? 0;
+            // Used time is solid; time still free is faded.
+            return (
+              <div key={p.label} className="flex" style={{ width: `${(p.minutes / total) * 100}%` }}>
+                {used > 0 && <div className={p.className} style={{ ...p.style, width: `${(used / p.minutes) * 100}%` }} />}
+                <div
+                  className={`flex-1 ${p.className} ${i < filled.length ? "opacity-35" : ""}`}
+                  style={p.style}
+                />
+              </div>
+            );
+          })}
         </div>
+        <p className="text-sm tabular-nums" aria-live="polite" data-testid="capacity-used">
+          {usage.overMinutes === 0 ? (
+            <>
+              <span className="font-medium">{formatMinutes(usage.usedMinutes)} used</span>
+              <span className="text-ink-muted"> · {formatMinutes(usage.leftMinutes)} left of {formatMinutes(checkin.recommendedMinutes)}</span>
+            </>
+          ) : (
+            <>
+              <span className="font-medium">{formatMinutes(usage.usedMinutes)} used</span>
+              <span className="text-warn">
+                {" "}
+                · {formatMinutes(usage.overMinutes)} past the recommendation
+                {pastCapacity > 0 ? `, ${formatMinutes(pastCapacity)} past your capacity` : ", into your buffer"}
+              </span>
+            </>
+          )}
+        </p>
         <dl className={`grid gap-2 text-sm ${parts.length > 3 ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3"}`}>
           {parts.map((p) => (
             <div key={p.label} className="flex flex-col">
@@ -118,8 +156,8 @@ export function CapacityCard({
 
       {load.overloaded && (
         <p className="rounded-card bg-warn-soft px-4 py-3 text-sm text-warn">
-          You have {formatMinutes(remainingMinutes)} of missions left, {formatMinutes(load.overByMinutes)} more than today&apos;s
-          capacity.{" "}
+          You have {formatMinutes(remainingMinutes)} of missions left, {formatMinutes(load.overByMinutes)} more than
+          {usage.usedMinutes > 0 ? " the capacity you have left" : " today's capacity"}.{" "}
           {optionalOpen > 0
             ? `Consider moving ${optionalOpen === 1 ? "your Optional mission" : "an Optional mission"} to tomorrow.`
             : "Consider moving a mission to tomorrow."}{" "}

@@ -7,6 +7,7 @@ await suite("checkin", async (t) => {
   const preview = () => page.locator("form p[aria-live=polite]").innerText();
   const target = () => sql(`select xp_target from public.daily_plans where user_id='${t.uid()}' order by created_at desc limit 1`);
   const bonus = () => sql(`select coalesce(sum(amount),0) from public.xp_transactions where user_id='${t.uid()}' and reason like 'bonus:xp_target%'`);
+  const used = () => page.getByTestId("capacity-used").innerText();
   const rate = async (energy, focus) => {
     await page.getByRole("button", { name: energy, exact: true }).first().click();
     await page.getByRole("button", { name: focus, exact: true }).first().click();
@@ -62,6 +63,7 @@ await suite("checkin", async (t) => {
   check("snapshot saved and target is 160",
     sql(`select capacity_min||'/'||recommended_min||'/'||mood from public.daily_checkins where user_id='${t.uid()}'`) === "204/163/calm" && target() === "160");
   check("XP card shows the target", (await page.getByText("0 / 160 XP").count()) === 1);
+  check("nothing used yet", (await used()) === "0m used · 2h 43m left of 2h 43m", await used());
   await t.shot("3-report");
 
   await add("Write lab report", 60, "Normal", "Medium");
@@ -72,12 +74,24 @@ await suite("checkin", async (t) => {
 
   await page.getByRole("checkbox", { name: /Finish PhD/ }).click();
   await page.getByText("52 / 160 XP").waitFor();
+  await t.shot("3b-used");
+  check("finishing a 90m mission uses 90m of the capacity", (await used()) === "1h 30m used · 1h 13m left of 2h 43m", await used());
+  const left = await capacity.innerText();
+  check("what's left is compared with the capacity left: 2h vs 1h 13m",
+    left.includes("Over capacity") && left.includes("2h of missions left, 47m more than the capacity you have left"), left);
+  await page.getByRole("checkbox", { name: /Finish PhD/ }).click();
+  await page.getByText("0 / 160 XP").waitFor();
+  check("un-ticking gives the time back", (await used()) === "0m used · 2h 43m left of 2h 43m", await used());
+  await page.getByRole("checkbox", { name: /Finish PhD/ }).click();
+  await page.getByText("52 / 160 XP").waitFor();
   await page.getByRole("button", { name: "Re-check in" }).click();
   await checkIn({ energy: "Drained", focus: "Foggy", minutes: 60, submit: "Update my plan" });
   check("re-check-in lowers the target to 52 + 20 = 72", target() === "72", target());
   check("both snapshots kept", sql(`select count(*) from public.daily_checkins where user_id='${t.uid()}'`) === "2");
+  check("a re-check-in starts the used time over", (await used()).startsWith("0m used"), await used());
   await page.getByRole("checkbox", { name: /Tidy reading/ }).click();
   await page.getByText("76 / 72 XP").waitFor();
+  check("going past the smaller recommendation is flagged", /^1h used · \d+m past the recommendation/.test(await used()), await used());
   await page.waitForTimeout(800);
   check("reaching the lowered target awards +20", bonus() === "20", bonus());
   await page.reload();

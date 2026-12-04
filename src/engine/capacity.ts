@@ -97,3 +97,28 @@ export function checkLoad(plannedMinutes: number, recommendedMinutes: number): L
   const over = Math.max(0, plannedMinutes - recommendedMinutes);
   return { overloaded: over > 0, overByMinutes: over };
 }
+
+/**
+ * Pours used minutes into the bar's segments in order (deep work, light work,
+ * buffer): how much of each segment is used up. Anything past the last
+ * segment is dropped; the caller reports it as overflow.
+ */
+export function fillSegments(segments: number[], usedMinutes: number): number[] {
+  let left = Math.max(0, usedMinutes);
+  return segments.map((size) => {
+    const used = Math.min(size, left);
+    left -= used;
+    return used;
+  });
+}
+
+/** Missions done since the latest check-in, against what that check-in recommended. */
+export function capacityUsage(usedMinutes: number, recommendedMinutes: number) {
+  const used = Math.max(0, usedMinutes);
+  return {
+    usedMinutes: used,
+    /** Recommended minutes not used yet: what the rest of today's missions should fit in. */
+    leftMinutes: Math.max(0, recommendedMinutes - used),
+    overMinutes: Math.max(0, used - recommendedMinutes),
+  };
+}

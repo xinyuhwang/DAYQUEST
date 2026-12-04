@@ -294,7 +294,9 @@ The rest is light work. The buffer is the 20 % already removed in §7.2.
 
 **Account for every minute** ✅: the report and the check-in preview split the time the user gave into four parts that add up to it: deep work, light work, buffer, and **set aside**, which is the time removed by below-par energy or focus (available − capacity). Set-aside time is shown as a hatched segment and named with its reason, e.g. "36m of your 4h is set aside because your energy is Okay." It's left out when energy and focus don't reduce capacity.
 
-**Overload warning:** if planned mission minutes exceed the recommended workload, the coach suggests what to move. It starts with Optional missions, then those that can move to tomorrow.
+**Used time:** each mission ticked off after the latest check-in uses up its estimated minutes. The bar fills from the left (deep work, then light work, then buffer). Used time is solid and time still free is faded. Under the bar: "1h 30m used · 1h 13m left of 2h 43m". Past the recommendation, it says how far, and whether that is into the buffer or past capacity. Un-ticking gives the time back. A re-check-in starts over at 0, because it sizes only the time left.
+
+**Overload warning:** if the minutes of unfinished missions exceed the recommended time *left* (recommended − used), the coach suggests what to move. It starts with Optional missions, then those that can move to tomorrow.
 
 ### 7.4 Dynamic capacity adjustment ✅
 

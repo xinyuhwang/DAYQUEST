@@ -82,6 +82,9 @@ export function DayView({
           <div className="min-w-0">
             <div className="flex items-center gap-3">
               <p className="text-sm font-semibold tracking-wide text-accent">DAYQUEST</p>
+              <Link href="/recap" className="text-xs text-ink-muted underline-offset-4 hover:underline">
+                Recap
+              </Link>
               <Link href="/settings" className="text-xs text-ink-muted underline-offset-4 hover:underline">
                 Settings
               </Link>

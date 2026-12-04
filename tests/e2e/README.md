@@ -6,7 +6,7 @@ End-to-end checks that drive the real app in Chrome, against the **local** stack
 pnpm db:start          # local Supabase (Docker)
 pnpm dev               # the app, default http://localhost:3000
 pnpm test:e2e          # all suites
-pnpm test:e2e focus    # one suite (auth, missions, xp, checkin, focus, wrapup, settings, punchcard)
+pnpm test:e2e focus    # one suite (auth, missions, xp, checkin, focus, wrapup, settings, punchcard, recap)
 ```
 
 | Variable | Default | Purpose |

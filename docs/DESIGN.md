@@ -579,7 +579,7 @@ Measure growth, not only task count:
 
 The report's numbers are computed deterministically. The LLM only writes the prose around the computed figures.
 
-### 12.3 Monthly recap 🟡 (Phase 4)
+### 12.3 Monthly recap 🟡 (v1 ✅, v2–v3 Phase 4)
 
 Finishing a month should feel like finishing a chapter in a role-playing game. The recap should leave the user thinking:
 
@@ -636,11 +636,30 @@ Finishing a month should feel like finishing a chapter in a role-playing game. T
 
 | Step | Contents | Depends on |
 | --- | --- | --- |
-| v1 | Hero, overview tiles, highlights, consistency, rhythm, category breakdown | Data stored since Phase 1; can be pulled ahead of Phase 4 |
+| v1 ✅ | Hero, overview tiles, highlights, consistency, rhythm, category breakdown | Data stored since Phase 1; built ahead of Phase 4 |
 | v2 | Constellation and the galaxy across months | v1 |
 | v3 | Companion section, AI story, next-chapter quests, first-view story | Phase 2 (Rive companion), Phase 3 (AI coach), Quests |
 
 Reference images from external sites (game screenshots, AI-generated art) are mood boards only and never ship (Appendix).
+
+**v1 as built**
+
+- **Where:** `/recap?month=YYYY-MM`, linked as "Recap" in the Today header. Without `month` it opens last month once that month is over (if the user had joined by then), otherwise this month. Any month from signup to now can be opened with ‹ ›; other months show the not-found page.
+- **This month** shows as "Your December so far", with figures up to today.
+- **Figures** (all in `src/engine/recap.ts`):
+  - **Missions completed:** top-level missions marked done, dated by the day they were planned for, the same rule as the punch card's stars.
+  - **Focus time:** measured minutes of sessions that ended `completed` or `ended_early`, dated by the day they started. Pauses are left out.
+  - **XP earned:** net ledger total for the month's days, reversals included. The level shown is derived from the XP total before and after the month.
+  - **Days showed up:** days with a check-in, a completed mission or focus time.
+  - **Longest run:** most consecutive days with a completed mission.
+- **Highlights**, each shown only when it has data:
+  - **Toughest mission:** the most XP by difficulty × importance, with quick tasks halved; ties go to the longer mission.
+  - **Best week:** weeks are days 1–7, 8–14, …, and this only appears when the month spans 2 or more weeks.
+  - **Most focused day.**
+  - **Kept going:** days whose first check-in was Low or Drained but still had a completed mission or focus time.
+  - **Longest run:** only when it's longer than 1 day.
+- **Copy by tone:** *quiet* (no missions and no focus) hides the highlights and charts and shows a warm note instead. *small* means fewer than 10 missions; *full* means 10 or more. The first month and a month still in progress have their own opening lines.
+- **Charts:** horizontal bars with the value beside each row, one measure per chart (missions and focus time are separate, never sharing an axis).
 
 ---
 

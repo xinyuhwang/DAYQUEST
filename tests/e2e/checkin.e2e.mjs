@@ -76,6 +76,9 @@ await suite("checkin", async (t) => {
   await page.getByText("52 / 160 XP").waitFor();
   await t.shot("3b-used");
   check("finishing a 90m mission uses 90m of the capacity", (await used()) === "1h 30m used · 1h 13m left of 2h 43m", await used());
+  const legend = await capacity.locator("dl").innerText();
+  check("a Deep Work mission comes out of deep work only: 24m of 1h 54m left, light work untouched",
+    legend.includes("24m left of 1h 54m") && legend.includes("49m left of 49m"), legend);
   const left = await capacity.innerText();
   check("what's left is compared with the capacity left: 2h vs 1h 13m",
     left.includes("Over capacity") && left.includes("2h of missions left, 47m more than the capacity you have left"), left);
@@ -92,6 +95,8 @@ await suite("checkin", async (t) => {
   await page.getByRole("checkbox", { name: /Tidy reading/ }).click();
   await page.getByText("76 / 72 XP").waitFor();
   check("going past the smaller recommendation is flagged", /^1h used · \d+m past the recommendation/.test(await used()), await used());
+  check("deep work past its share says it came out of light work",
+    (await page.getByTestId("capacity-spill").innerText()).startsWith("Deep work went 13m past its share"), await page.getByTestId("capacity-spill").innerText());
   await page.waitForTimeout(800);
   check("reaching the lowered target awards +20", bonus() === "20", bonus());
   await page.reload();

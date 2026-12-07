@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useOptimistic, useState, useTransition } from "react";
-import { DAILY_BONUS_XP, EVOLUTION_NAMES, evolutionStage, levelFromTotalXp, type DailyBonusCode } from "@/engine";
+import { DAILY_BONUS_XP, EVOLUTION_NAMES, evolutionStage, levelFromTotalXp, workKind, type DailyBonusCode } from "@/engine";
 import { createMission, setMissionDone } from "@/app/actions/missions";
 import { signOut } from "@/app/sign-in/actions";
 import { CompanionEgg } from "@/components/Companion";
@@ -159,7 +159,7 @@ export function DayView({
           checkin={checkin}
           plannedMinutes={plannedMinutes}
           remainingMinutes={optimistic.filter((m) => m.status !== "done").reduce((sum, m) => sum + m.estimatedMinutes, 0)}
-          usedMinutes={usedSince(optimistic, checkin?.at)}
+          used={usedSince(optimistic, checkin?.at)}
           optionalOpen={optimistic.filter((m) => m.importance === "optional" && m.status !== "done").length}
         />
       )}
@@ -322,10 +322,14 @@ function LevelUpToast({ level, evolvedTo, onDone }: { level: number; evolvedTo: 
  * capacity already spent. Missions done before a re-check-in are left out,
  * since a re-check-in sizes only the time left.
  */
-function usedSince(missions: Mission[], since: string | undefined): number {
-  if (!since) return 0;
+function usedSince(missions: Mission[], since: string | undefined): { deep: number; light: number } {
+  const used = { deep: 0, light: 0 };
+  if (!since) return used;
   const from = Date.parse(since);
-  return missions
-    .filter((m) => m.status === "done" && (m.completedAt === null || Date.parse(m.completedAt) >= from))
-    .reduce((sum, m) => sum + m.estimatedMinutes, 0);
+  for (const m of missions) {
+    if (m.status === "done" && (m.completedAt === null || Date.parse(m.completedAt) >= from)) {
+      used[workKind(m.category)] += m.estimatedMinutes;
+    }
+  }
+  return used;
 }

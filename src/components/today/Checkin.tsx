@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useId, useState } from "react";
-import { calculateCapacity, capacityLimiters, capacityUsage, checkLoad, fillSegments, type Mood, type Rating } from "@/engine";
+import { calculateCapacity, capacityLimiters, capacityUsage, checkLoad, splitUsage, type Mood, type Rating } from "@/engine";
 import { submitCheckin, type CheckinFormState } from "@/app/actions/checkin";
 import { Card, Chip, SectionLabel } from "@/components/ui";
 import { formatMinutes } from "@/lib/format";
@@ -13,15 +13,15 @@ export function CapacityCard({
   checkin,
   plannedMinutes,
   remainingMinutes,
-  usedMinutes,
+  used,
   optionalOpen,
 }: {
   checkin: LatestCheckin | null;
   plannedMinutes: number;
   /** Minutes of missions not done yet: what the overload check compares, since a re-check-in sizes only the time left. */
   remainingMinutes: number;
-  /** Estimated minutes of missions done since the latest check-in. */
-  usedMinutes: number;
+  /** Estimated minutes of missions done since the latest check-in, by kind of work. */
+  used: { deep: number; light: number };
   /** Optional missions not done yet: the first ones to move when overloaded. */
   optionalOpen: number;
 }) {
@@ -68,23 +68,30 @@ export function CapacityCard({
     energy: checkin.energy,
     focus: checkin.focus,
   });
-  const usage = capacityUsage(usedMinutes, checkin.recommendedMinutes);
+  const usage = capacityUsage(used.deep + used.light, checkin.recommendedMinutes);
   // What's left to do has to fit in what's left of the recommendation.
   const load = checkLoad(remainingMinutes, usage.leftMinutes);
   // The bar spans all the time the user gave, so the parts add up to it.
   const total = Math.max(1, checkin.availableMinutes);
-  const parts: { label: string; minutes: number; className: string; style?: React.CSSProperties }[] = [
-    { label: "Deep work", minutes: report.deepWorkMinutes, className: "bg-accent" },
-    { label: "Light work", minutes: report.lightWorkMinutes, className: "bg-xp" },
-    { label: "Buffer", minutes: report.bufferMinutes, className: "bg-line" },
+  const split = splitUsage(
+    { deep: report.deepWorkMinutes, light: report.lightWorkMinutes, buffer: report.bufferMinutes },
+    used,
+  );
+  const anyUsed = usage.usedMinutes > 0;
+  const parts: {
+    label: string;
+    minutes: number;
+    /** Minutes still free in this part; undefined for set-aside time, which isn't spent. */
+    left?: number;
+    className: string;
+    style?: React.CSSProperties;
+  }[] = [
+    { label: "Deep work", minutes: report.deepWorkMinutes, left: split.deep.left, className: "bg-accent" },
+    { label: "Light work", minutes: report.lightWorkMinutes, left: split.light.left, className: "bg-xp" },
+    { label: "Buffer", minutes: report.bufferMinutes, left: split.buffer.left, className: "bg-line" },
     ...(report.setAsideMinutes > 0 ? [{ label: "Set aside", minutes: report.setAsideMinutes, className: "", style: HATCH }] : []),
   ];
-  // Finished missions fill the bar from the left: deep work, light work, then buffer.
-  const filled = fillSegments(
-    [report.deepWorkMinutes, report.lightWorkMinutes, report.bufferMinutes],
-    usage.usedMinutes,
-  );
-  const pastCapacity = Math.max(0, usage.usedMinutes - report.capacityMinutes);
+  const pastCapacity = split.pastCapacity;
 
   return (
     <Card className="flex flex-col gap-4">
@@ -104,17 +111,16 @@ export function CapacityCard({
 
       <div className="flex flex-col gap-2">
         <div className="flex h-2.5 overflow-hidden rounded-full bg-surface-2" aria-hidden>
-          {parts.map((p, i) => {
-            const used = filled[i] ?? 0;
-            // Used time is solid; time still free is faded.
+          {/* What's left, packed from the left: deep, light, buffer. Used time leaves an empty track; set-aside time stays at the far right. */}
+          {parts.map((p) => {
+            const left = p.left ?? p.minutes;
+            if (left <= 0) return null;
             return (
-              <div key={p.label} className="flex" style={{ width: `${(p.minutes / total) * 100}%` }}>
-                {used > 0 && <div className={p.className} style={{ ...p.style, width: `${(used / p.minutes) * 100}%` }} />}
-                <div
-                  className={`flex-1 ${p.className} ${i < filled.length ? "opacity-35" : ""}`}
-                  style={p.style}
-                />
-              </div>
+              <div
+                key={p.label}
+                className={`${p.className} ${p.left === undefined ? "ml-auto" : ""}`}
+                style={{ ...p.style, width: `${(left / total) * 100}%` }}
+              />
             );
           })}
         </div>
@@ -135,6 +141,13 @@ export function CapacityCard({
             </>
           )}
         </p>
+        {(split.deepIntoLight > 0 || split.lightIntoDeep > 0) && (
+          <p className="text-xs text-ink-muted" data-testid="capacity-spill">
+            {split.deepIntoLight > 0
+              ? `Deep work went ${formatMinutes(split.deepIntoLight)} past its share, so that came out of light work.`
+              : `Light work went ${formatMinutes(split.lightIntoDeep)} past its share, so that came out of deep work.`}
+          </p>
+        )}
         <dl className={`grid gap-2 text-sm ${parts.length > 3 ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3"}`}>
           {parts.map((p) => (
             <div key={p.label} className="flex flex-col">
@@ -142,7 +155,16 @@ export function CapacityCard({
                 <span className={`size-2 rounded-full ${p.className}`} style={p.style} aria-hidden />
                 {p.label}
               </dt>
-              <dd className="font-medium tabular-nums">{formatMinutes(p.minutes)}</dd>
+              <dd className="tabular-nums">
+                {anyUsed && p.left !== undefined ? (
+                  <>
+                    <span className="font-medium">{formatMinutes(p.left)} left</span>
+                    <span className="text-xs text-ink-muted"> of {formatMinutes(p.minutes)}</span>
+                  </>
+                ) : (
+                  <span className="font-medium">{formatMinutes(p.minutes)}</span>
+                )}
+              </dd>
             </div>
           ))}
         </dl>

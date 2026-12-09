@@ -7,6 +7,7 @@ import {
   DAILY_BONUS_XP,
   FOCUS_MIN_SESSION_MIN,
   planLedgerChange,
+  runEndingAt,
   qualifyingDailyBonuses,
   sumLedger,
   taskXp,
@@ -219,11 +220,12 @@ export async function dayTarget(ctx: DayContext, day: string): Promise<number> {
  * for right now (§5.3). Call after anything that could change qualification.
  */
 export async function syncDailyBonuses(ctx: DayContext, day: string = ctx.today) {
-  const [{ data: tasks }, sessions, { data: reflection }, xp] = await Promise.all([
+  const [{ data: tasks }, sessions, { data: reflection }, xp, doneDays] = await Promise.all([
     ctx.supabase.from("tasks").select("importance, status").eq("planned_date", day).is("parent_id", null),
     endedSessionsOn(ctx, day),
     ctx.supabase.from("reflections").select("id").eq("day", day).maybeSingle(),
     getDayXp(ctx, day),
+    missionDays(ctx, day),
   ]);
 
   // Carried-away missions (status carried_over) still count on their day (§4).
@@ -236,6 +238,7 @@ export async function syncDailyBonuses(ctx: DayContext, day: string = ctx.today)
     // Sessions too short to earn focus XP (§5.2) don't count toward the bonus either.
     completedFocusSessions: sessions.filter((s) => s.outcome === "completed" && s.plannedMinutes >= FOCUS_MIN_SESSION_MIN).length,
     reflectionDone: Boolean(reflection),
+    missionRun: runEndingAt(doneDays, day),
   });
 
   const entries = await ledgerFor(ctx, "daily_bonus", day);
@@ -243,4 +246,15 @@ export async function syncDailyBonuses(ctx: DayContext, day: string = ctx.today)
     planLedgerChange(entries, bonusBase(code), qualifying.includes(code), DAILY_BONUS_XP[code], day),
   );
   await append(ctx, "daily_bonus", day, changes);
+}
+
+/** Days up to `until` on which the user completed at least one mission (the punch card's stars). */
+export async function missionDays(ctx: DayContext, until: string): Promise<Set<string>> {
+  const { data, error } = await ctx.supabase
+    .from("tasks")
+    .select("planned_date")
+    .eq("status", "done")
+    .lte("planned_date", until);
+  if (error) throw new Error(`Couldn't load completed missions: ${error.message}`);
+  return new Set(data.map((r) => r.planned_date));
 }

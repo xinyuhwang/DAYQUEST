@@ -1,5 +1,5 @@
 import "server-only";
-import { addDays, reflectionOpen } from "@/engine";
+import { reflectionOpen } from "@/engine";
 import { endedSessionsOn } from "@/lib/focus/server";
 import { formatDayLabel } from "@/lib/format";
 import { listMissions, type DayContext, type Mission } from "@/lib/missions/server";
@@ -34,30 +34,20 @@ export interface WrapUp {
 export interface WrapUpState {
   /** Tonight's wrap-up, from 20:00 until rollover (or once done). Null otherwise. */
   tonight: WrapUp | null;
-  /** A missed yesterday that left unfinished missions behind. */
-  yesterday: WrapUp | null;
 }
 
 /** What the Today page needs for the evening reflection (§3 step 8). */
 export async function getWrapUpState(ctx: DayContext): Promise<WrapUpState> {
-  const yesterday = addDays(ctx.today, -1);
-  const { data: rows } = await ctx.supabase
+  const { data: row } = await ctx.supabase
     .from("reflections")
-    .select("day, notes, carried_task_ids")
-    .in("day", [ctx.today, yesterday]);
-  const reflectionOn = (day: string): Reflection | null => {
-    const r = rows?.find((row) => row.day === day);
-    return r ? { notes: r.notes, carried: r.carried_task_ids.length } : null;
-  };
-
-  const todayReflection = reflectionOn(ctx.today);
+    .select("notes, carried_task_ids")
+    .eq("day", ctx.today)
+    .maybeSingle();
+  const reflection: Reflection | null = row ? { notes: row.notes, carried: row.carried_task_ids.length } : null;
   const open = reflectionOpen(new Date(), ctx.timezone, ctx.rolloverHour);
-
-  const [tonight, missed] = await Promise.all([
-    todayReflection || open ? loadWrapUp(ctx, "today", ctx.today, ctx.tomorrow, todayReflection) : null,
-    reflectionOn(yesterday) ? null : loadWrapUp(ctx, "yesterday", yesterday, ctx.today, null),
-  ]);
-  return { tonight, yesterday: missed && missed.unfinished.length > 0 ? missed : null };
+  return {
+    tonight: reflection || open ? await loadWrapUp(ctx, "today", ctx.today, ctx.tomorrow, reflection) : null,
+  };
 }
 
 async function loadWrapUp(

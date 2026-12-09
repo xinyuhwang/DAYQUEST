@@ -18,8 +18,8 @@ await suite("xp", async (t) => {
     );
   const tick = (title) => page.getByRole("checkbox", { name: new RegExp(title) }).click();
   async function add(title, { minutes, importance, difficulty }) {
-    if (!(await page.getByLabel("Mission").count())) await page.getByRole("button", { name: "+ Add a mission" }).click();
-    await page.getByLabel("Mission").fill(title);
+    if (!(await page.getByLabel("Mission", { exact: true }).count())) await page.getByRole("button", { name: "+ Add a mission" }).click();
+    await page.getByLabel("Mission", { exact: true }).fill(title);
     if (minutes === 10) {
       await page.getByRole("button", { name: "Custom" }).click();
       await page.getByLabel("Minutes").fill("10");

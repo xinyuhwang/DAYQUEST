@@ -4,8 +4,8 @@ export const NOTES_MAX = 5000;
 const MAX_CARRY = 100;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** Which day is being wrapped up: tonight, or a missed yesterday. */
-export type WrapUpDay = "today" | "yesterday";
+/** Which day is being wrapped up. Only tonight: a missed evening's missions wait in the unfinished list (§4). */
+export type WrapUpDay = "today";
 
 export interface WrapUpInput {
   day: WrapUpDay;
@@ -17,7 +17,7 @@ export type WrapUpParse = { ok: true; value: WrapUpInput } | { ok: false; error:
 
 export function parseWrapUpForm(form: FormData): WrapUpParse {
   const day = form.get("day");
-  if (day !== "today" && day !== "yesterday") return { ok: false, error: "Something went wrong. Please reload." };
+  if (day !== "today") return { ok: false, error: "Something went wrong. Please reload." };
 
   const rawNotes = form.get("notes");
   const notes = typeof rawNotes === "string" ? rawNotes.trim() : "";

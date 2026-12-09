@@ -19,6 +19,8 @@ export interface Mission {
   status: TaskStatus;
   /** Carried over from an earlier day's evening reflection. */
   carriedOver: boolean;
+  /** ISO time it was ticked off; null when not done. */
+  completedAt: string | null;
 }
 
 export interface LatestCheckin {
@@ -30,6 +32,8 @@ export interface LatestCheckin {
   recommendedMinutes: number;
   /** "14:05" in the user's zone. */
   time: string;
+  /** ISO time of the check-in: missions done after it use up its capacity. */
+  at: string;
 }
 
 /**
@@ -83,7 +87,7 @@ export type DayContext = Awaited<ReturnType<typeof getDayContext>>;
 export async function listMissions(ctx: DayContext, day: string): Promise<Mission[]> {
   const { data, error } = await ctx.supabase
     .from("tasks")
-    .select("id, title, category, importance, difficulty, est_minutes, status, carried_from")
+    .select("id, title, category, importance, difficulty, est_minutes, status, carried_from, completed_at")
     .eq("planned_date", day)
     .is("parent_id", null)
     .neq("status", "carried_over")
@@ -99,6 +103,7 @@ export async function listMissions(ctx: DayContext, day: string): Promise<Missio
     estimatedMinutes: row.est_minutes,
     status: row.status,
     carriedOver: row.carried_from !== null,
+    completedAt: row.status === "done" ? row.completed_at : null,
   }));
 }
 
@@ -128,5 +133,40 @@ export async function getLatestCheckin(ctx: DayContext, day: string): Promise<La
       hour: "numeric",
       minute: "2-digit",
     }),
+    at: data.created_at,
   };
+}
+
+export interface UnfinishedMission extends Mission {
+  /** The day it was planned for ("YYYY-MM-DD"), before today. */
+  plannedDate: string;
+}
+
+/**
+ * Unfinished missions from every day before `before` (§4). They stay here
+ * until the user brings them into today or lets them go.
+ */
+export async function listUnfinishedBefore(ctx: DayContext, before: string): Promise<UnfinishedMission[]> {
+  const { data, error } = await ctx.supabase
+    .from("tasks")
+    .select("id, title, category, importance, difficulty, est_minutes, status, carried_from, planned_date")
+    .lt("planned_date", before)
+    .is("parent_id", null)
+    .in("status", ["planned", "active", "partial"])
+    .order("planned_date", { ascending: true })
+    .order("sort_order", { ascending: true })
+    .order("created_at", { ascending: true });
+  if (error) throw new Error(`Couldn't load unfinished missions: ${error.message}`);
+  return data.map((row) => ({
+    id: row.id,
+    title: row.title,
+    category: row.category,
+    importance: row.importance,
+    difficulty: row.difficulty,
+    estimatedMinutes: row.est_minutes,
+    status: row.status,
+    carriedOver: row.carried_from !== null,
+    completedAt: null,
+    plannedDate: row.planned_date,
+  }));
 }

@@ -2,19 +2,22 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useOptimistic, useState, useTransition } from "react";
-import { DAILY_BONUS_XP, EVOLUTION_NAMES, evolutionStage, levelFromTotalXp, type DailyBonusCode } from "@/engine";
+import { DAILY_BONUS_XP, EVOLUTION_NAMES, evolutionStage, levelFromTotalXp, workKind, type DailyBonusCode } from "@/engine";
 import { createMission, setMissionDone } from "@/app/actions/missions";
 import { signOut } from "@/app/sign-in/actions";
 import { CompanionEgg } from "@/components/Companion";
 import { Card, Chip, ProgressBar } from "@/components/ui";
 import { formatMinutes } from "@/lib/format";
-import type { LatestCheckin, Mission } from "@/lib/missions/server";
+import type { LatestCheckin, Mission, UnfinishedMission } from "@/lib/missions/server";
+import type { PunchCard as PunchCardData } from "@/lib/punch/server";
 import type { WrapUpState } from "@/lib/reflection/server";
 import type { DayXp } from "@/lib/xp/sync";
 import type { MissionDay } from "@/lib/missions/validate";
 import { CapacityCard } from "./Checkin";
 import { MissionForm } from "./MissionForm";
 import { MissionItem } from "./MissionItem";
+import { PunchCard } from "./PunchCard";
+import { UnfinishedCard } from "./Unfinished";
 import { WrapUpCard } from "./WrapUp";
 
 export function DayView({
@@ -26,6 +29,8 @@ export function DayView({
   todayXp,
   focusSession,
   wrapUp,
+  unfinished,
+  punchCard,
 }: {
   day: MissionDay;
   dayLabel: string;
@@ -37,10 +42,14 @@ export function DayView({
   focusSession: { taskId: string; taskTitle: string } | null;
   /** Evening reflection state; today's view only. */
   wrapUp: WrapUpState | null;
+  /** Unfinished missions from earlier days; today's view only. */
+  unfinished: UnfinishedMission[];
+  punchCard: PunchCardData | null;
 }) {
   // Checkbox taps update instantly; the server result replaces this on refresh.
   const [optimistic, setOptimisticDone] = useOptimistic(missions, (state, change: { id: string; done: boolean }) =>
-    state.map((m) => (m.id === change.id ? { ...m, status: change.done ? "done" : "planned" } : m)),
+    // A tick shown before the server answers has no time yet: it counts as just now.
+    state.map((m) => (m.id === change.id ? { ...m, status: change.done ? "done" : "planned", completedAt: null } : m)),
   );
   const [, startTransition] = useTransition();
   const toggle = (id: string, done: boolean) =>
@@ -73,6 +82,9 @@ export function DayView({
           <div className="min-w-0">
             <div className="flex items-center gap-3">
               <p className="text-sm font-semibold tracking-wide text-accent">DAYQUEST</p>
+              <Link href="/recap" className="text-xs text-ink-muted underline-offset-4 hover:underline">
+                Recap
+              </Link>
               <Link href="/settings" className="text-xs text-ink-muted underline-offset-4 hover:underline">
                 Settings
               </Link>
@@ -139,7 +151,7 @@ export function DayView({
         </Link>
       )}
 
-      {wrapUp?.yesterday && <WrapUpCard key="yesterday" wrapUp={wrapUp.yesterday} />}
+      {unfinished.length > 0 && <UnfinishedCard missions={unfinished} todayMinutes={plannedMinutes} />}
       {wrapUp?.tonight && !wrapUp.tonight.reflection && <WrapUpCard key="tonight" wrapUp={wrapUp.tonight} />}
 
       {day === "today" && (
@@ -147,6 +159,7 @@ export function DayView({
           checkin={checkin}
           plannedMinutes={plannedMinutes}
           remainingMinutes={optimistic.filter((m) => m.status !== "done").reduce((sum, m) => sum + m.estimatedMinutes, 0)}
+          used={usedSince(optimistic, checkin?.at)}
           optionalOpen={optimistic.filter((m) => m.importance === "optional" && m.status !== "done").length}
         />
       )}
@@ -201,6 +214,7 @@ export function DayView({
 
       {day === "today" && todayXp && <XpTodayCard xp={todayXp} />}
       {wrapUp?.tonight?.reflection && <WrapUpCard key="done" wrapUp={wrapUp.tonight} />}
+      {punchCard && <PunchCard card={punchCard} />}
       {day === "today" && wrapUp && !wrapUp.tonight && (
         <p className="px-1 text-center text-xs text-ink-muted">The evening reflection opens at 8 PM.</p>
       )}
@@ -227,6 +241,7 @@ const BONUS_LABEL: Record<DailyBonusCode, string> = {
   xp_target: "Daily XP target reached",
   two_focus_sessions: "2 focus sessions",
   reflection: "Evening reflection",
+  five_day_run: "5-day run",
 };
 
 function XpTodayCard({ xp }: { xp: DayXp }) {
@@ -300,4 +315,21 @@ function LevelUpToast({ level, evolvedTo, onDone }: { level: number; evolvedTo: 
       </button>
     </div>
   );
+}
+
+/**
+ * Estimated minutes of missions finished since the check-in: the part of its
+ * capacity already spent. Missions done before a re-check-in are left out,
+ * since a re-check-in sizes only the time left.
+ */
+function usedSince(missions: Mission[], since: string | undefined): { deep: number; light: number } {
+  const used = { deep: 0, light: 0 };
+  if (!since) return used;
+  const from = Date.parse(since);
+  for (const m of missions) {
+    if (m.status === "done" && (m.completedAt === null || Date.parse(m.completedAt) >= from)) {
+      used[workKind(m.category)] += m.estimatedMinutes;
+    }
+  }
+  return used;
 }

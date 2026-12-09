@@ -58,7 +58,7 @@ Five main areas:
 | **Quests** | Multi-day projects, milestones, Boss Battles |
 | **Focus** | Pomodoro timer, one-task interface, ambient sound |
 | **Companion** | The creature, level, evolution, unlocked variants and achievements |
-| **Growth** | Weekly report, focus hours, consistency, energy patterns, long-term goals |
+| **Growth** | Weekly report, monthly recap (§12.3), focus hours, consistency, energy patterns, long-term goals |
 
 ---
 
@@ -114,7 +114,8 @@ Five main areas:
   - ✅ **"Move to tomorrow"** on one of today's unfinished missions is a carry-over too, so moving a Critical mission away can't earn the bonus either. Moving the copy back to today undoes the carry.
   - ✅ A mission can't be moved or deleted while a focus session is running on it.
   - ✅ The reflection and the carry-over are written in one server-side transaction, once per day, so a double submit can't carry twice.
-  - ✅ **Missed evening:** if a day ended without a reflection and left unfinished missions, the next day's Today page shows "Yesterday's loose ends" to carry them into today. Doing that still earns that day's +10.
+  - ✅ **Unfinished missions are never lost.** Every unfinished mission from *any* earlier day appears in an **Unfinished missions** list on Today, grouped by day, whether or not that evening was wrapped up. The user **brings** chosen ones into today (a carry-over) or **lets go** of them (kept as `dropped` for history). Missions left unticked in the evening wrap-up wait in this list too.
+  - ✅ Sorting old missions earns no XP; the +10 is only for tonight's reflection.
   - ✅ The reflection is open from 20:00 until the rollover hour; the server enforces the window. Notes are optional.
 - **Un-checking** a completed mission reverses its XP with a compensating transaction (§5.5).
 
@@ -167,6 +168,7 @@ Duration is **not** a term in the task formula, because estimates are self-repor
 | Complete 2 focus sessions | +15 | once per day |
 | Finish a difficult project milestone | +50 | once per milestone |
 | Complete evening reflection | +10 | once per day |
+| Complete a mission 5 days in a row ✅ | +20 | on the 5th, 10th, 15th… day of a run |
 
 **Daily XP target** 🟡 = recommended workload minutes (§7.2) × 1 XP/min, rounded to the nearest 10. Example: 163 min → **160 XP**. A low-energy day therefore has a lower, still reachable target, which follows principle 3: energy changes the plan, not the reward.
 
@@ -292,7 +294,14 @@ The rest is light work. The buffer is the 20 % already removed in §7.2.
 
 **Account for every minute** ✅: the report and the check-in preview split the time the user gave into four parts that add up to it: deep work, light work, buffer, and **set aside**, which is the time removed by below-par energy or focus (available − capacity). Set-aside time is shown as a hatched segment and named with its reason, e.g. "36m of your 4h is set aside because your energy is Okay." It's left out when energy and focus don't reduce capacity.
 
-**Overload warning:** if planned mission minutes exceed the recommended workload, the coach suggests what to move. It starts with Optional missions, then those that can move to tomorrow.
+**Used time:** each mission ticked off after the latest check-in uses up its estimated minutes. Missions in the **Deep Work** category use deep work; every other category uses light work.
+- **Bar:** shows only what's left, packed from the far left in the order deep work, light work, buffer. Once deep work is used up, light work starts at the left edge. Used time leaves an empty track, and set-aside time stays at the far right.
+- **Legend:** each part reads "24m left of 1h 54m".
+- **Under the bar:** "1h 30m used · 1h 13m left of 2h 43m".
+- **Spill-over:** when one kind goes past its share, the rest comes from the other kind's free time, with a note ("Deep work went 16m past its share, so that came out of light work."). After that it comes from the buffer. Past the recommendation, the line says how far, and whether that's into the buffer or past capacity.
+- **Undo and re-check-in:** un-ticking a mission gives its time back. A re-check-in starts over at 0, because it sizes only the time left.
+
+**Overload warning:** if the minutes of unfinished missions exceed the recommended time *left* (recommended − used), the coach suggests what to move. It starts with Optional missions, then those that can move to tomorrow.
 
 ### 7.4 Dynamic capacity adjustment ✅
 
@@ -348,7 +357,8 @@ A large mission becomes a **Boss**:
 | Morning | Reviews carried-over missions, compares the plan with capacity, suggests an order, breaks big tasks down |
 | During the day | Recommends the next mission, offers a smaller first step ("I'm feeling tired"), re-plans ("Reorganize my day"), suggests breaks |
 | Evening | Summarizes the day, proposes carry-over, drafts tomorrow's plan |
-| Weekly | Writes the weekly growth report (§12) |
+| Weekly | Writes the weekly growth report (§12.2) |
+| Monthly | Writes the monthly recap story from computed figures (§12.3) |
 
 ### 9.2 Rules ✅
 
@@ -383,7 +393,7 @@ A large mission becomes a **Boss**:
 | Coach feature | Effort |
 | --- | --- |
 | Quick nudges, "I'm feeling tired" replies, next-mission explanation | `low` |
-| Morning plan, task breakdown, evening reflection, weekly report | `medium` |
+| Morning plan, task breakdown, evening reflection, weekly report, monthly story | `medium` |
 
 - **Structured outputs** (a Zod schema with the SDK's parse helper) for task breakdowns and plan changes, so responses arrive already validated.
 - **Prompt caching** on the fixed coach instructions and per-day context.
@@ -545,6 +555,17 @@ Rules:
 
 ## 12. Growth & analytics
 
+### 12.1 Punch card ✅
+
+A month calendar on Today, from the day the account was created to today (earlier months through ‹ ›):
+
+- **Blue circle:** the user did the morning check-in that day.
+- **Star:** the user completed at least one mission planned for that day.
+- **Run:** consecutive starred days. Completing missions on 5 days in a row earns **+20 XP** (§5.3), again on day 10, 15 and so on. The bonus is a normal daily bonus: un-checking the day's last mission takes it back. The card says how far the next bonus is ("4-day run (through yesterday) · complete a mission today for +20 XP").
+- Missing a day just starts a new run; nothing earned is taken away.
+
+### 12.2 Growth metrics & weekly report
+
 Measure growth, not only task count:
 
 | Metric | Shows |
@@ -562,6 +583,88 @@ Measure growth, not only task count:
 > *"This week you completed 82% of your planned missions. Your strongest area was research. You tend to finish hard tasks more often in the morning, so next week try scheduling demanding work before noon."*
 
 The report's numbers are computed deterministically. The LLM only writes the prose around the computed figures.
+
+### 12.3 Monthly recap 🟡 (v1 ✅, v2–v3 Phase 4)
+
+Finishing a month should feel like finishing a chapter in a role-playing game. The recap should leave the user thinking:
+
+- "Look how much I got done."
+- "I didn't realize I'd made this much progress."
+- "I want to see what next month brings."
+
+**Rules**
+
+- **Achievements before shortcomings.** The page opens with what was done; anything to improve comes last and is framed as a suggestion (§1).
+- **No streaks.** Consistency uses punch-card language (§12.1): "Showed up 24 of 30 days", "Longest run: 9 days". Never "streak broken".
+- **Time is not the same as activity.** Show missions completed *and* real focus time (from `focus_sessions`), and say which is which. Estimated minutes are labeled as estimates.
+- **Every number is computed.** Stats, comparisons ("+18% focus time") and highlights come from the engine. The AI only writes prose around figures it is given and never invents an achievement (§1, principle 4; §9.2).
+- **A quiet month still reads as encouraging.** A month with 3 missions, or a first month that starts mid-month, gets its own warm copy and hides sections with no data instead of showing zeros. This copy matters as much as the copy for a great month.
+- **Month boundaries use DAYQUEST days** (`dayKey` with the rollover hour, §3), not calendar midnight. The first month starts at signup.
+
+**Page layout**, top to bottom:
+
+| Section | Contents | Purpose |
+| --- | --- | --- |
+| Hero | "Your November Adventure", dates, level at the start → level at the end, one line of copy | Emotional impact |
+| Overview | Four tiles: missions completed, focus hours, XP earned, days showed up | Quick achievements |
+| Highlights | Computed: hardest mission finished (difficulty × importance), best week, most-focused day, "showed up on 4 low-energy days" (from check-ins) | "I didn't realize…" |
+| Consistency | The month's punch card (§12.1) | Showing up |
+| Rhythm | Weekly bars: missions completed and focus hours per week | Momentum over the month |
+| Constellation | See below | Signature visual |
+| Companion | The companion celebrates the month: level gained, evolution or accessories unlocked | Emotional reward |
+| Your story | AI-written prose with computed highlights (see below) | Meaning |
+| Next chapter | Carry-over count, one suggestion, quests for next month, "Start next chapter →" | Motivation |
+
+**Constellation (signature visual)**
+
+- Every completed mission is a star; stars are grouped into one constellation per category (Research, Learning, Wellness, …). More missions make a brighter, larger constellation.
+- Drawn in code (SVG). Each star's position is derived from the mission id, so a month always looks the same. No illustrated artwork needed, and it reuses the punch card's gold star.
+- Selecting a constellation lists that category's completed missions, with counts and focus time.
+- **Your galaxy:** each finished month's constellation joins a galaxy view that grows across months, a long-term picture of growth.
+- Chosen over an illustrated journey map: a map needs a lot of custom art, and its regions wouldn't match the mission categories.
+
+**Your story (AI)**
+
+- Written once when the month closes and saved (`monthly_recaps`), not on every visit: about one `medium`-effort request per user per month.
+- Input: the computed stats and highlights, category totals, focus-session history, check-in energy and focus patterns, and the previous month's recap figures. Only aggregates and mission titles, nothing more (§9.3).
+- Output (structured): a title ("A month of building momentum"), two or three sentences of story, three highlights chosen from the computed list (biggest achievement, biggest improvement, a moment worth celebrating), and one suggestion for next month.
+- The page shows data and interpretation separately: highlight figures carry their source, and the prose is labeled as written by the coach.
+- Until long-term goals (Quests) exist, "biggest achievement" picks from completed missions, never from goals the app can't see.
+
+**First view**
+
+- The first time a finished month is opened, it plays as a short scrolling story of five chapters: The beginning → Your achievements → Your constellation → Your companion → What comes next. Each chapter animates into view (Framer Motion; Rive for the companion; Lottie for celebrations).
+- After that first view, the recap is a normal scrollable page, so checking numbers is quick.
+- `prefers-reduced-motion`: no story animation; the page shows directly.
+
+**Build order**
+
+| Step | Contents | Depends on |
+| --- | --- | --- |
+| v1 ✅ | Hero, overview tiles, highlights, consistency, rhythm, category breakdown | Data stored since Phase 1; built ahead of Phase 4 |
+| v2 | Constellation and the galaxy across months | v1 |
+| v3 | Companion section, AI story, next-chapter quests, first-view story | Phase 2 (Rive companion), Phase 3 (AI coach), Quests |
+
+Reference images from external sites (game screenshots, AI-generated art) are mood boards only and never ship (Appendix).
+
+**v1 as built**
+
+- **Where:** `/recap?month=YYYY-MM`, linked as "Recap" in the Today header. Without `month` it opens last month once that month is over (if the user had joined by then), otherwise this month. Any month from signup to now can be opened with ‹ ›; other months show the not-found page.
+- **This month** shows as "Your December so far", with figures up to today.
+- **Figures** (all in `src/engine/recap.ts`):
+  - **Missions completed:** top-level missions marked done, dated by the day they were planned for, the same rule as the punch card's stars.
+  - **Focus time:** measured minutes of sessions that ended `completed` or `ended_early`, dated by the day they started. Pauses are left out.
+  - **XP earned:** net ledger total for the month's days, reversals included. The level shown is derived from the XP total before and after the month.
+  - **Days showed up:** days with a check-in, a completed mission or focus time.
+  - **Longest run:** most consecutive days with a completed mission.
+- **Highlights**, each shown only when it has data:
+  - **Toughest mission:** the most XP by difficulty × importance, with quick tasks halved; ties go to the longer mission.
+  - **Best week:** weeks are days 1–7, 8–14, …, and this only appears when the month spans 2 or more weeks.
+  - **Most focused day.**
+  - **Kept going:** days whose first check-in was Low or Drained but still had a completed mission or focus time.
+  - **Longest run:** only when it's longer than 1 day.
+- **Copy by tone:** *quiet* (no missions and no focus) hides the highlights and charts and shows a warm note instead. *small* means fewer than 10 missions; *full* means 10 or more. The first month and a month still in progress have their own opening lines.
+- **Charts:** horizontal bars with the value beside each row, one measure per chart (missions and focus time are separate, never sharing an axis).
 
 ---
 
@@ -615,6 +718,7 @@ Initial entities. Fields are indicative, not final.
 | `user_unlocks` | user_id, unlock_code, unlocked_at | Theme variants and accessories |
 | `companions` | user_id, name, hatched_at, marking_category, equipped_cosmetics | No level/XP/expression here, all derived. `marking_category` is set once at stage 3 |
 | `ai_suggestions` | id, user_id, kind, payload, accepted, created_at | Measures coach usefulness |
+| `monthly_recaps` | user_id, month, stats (jsonb), story (jsonb), generated_at, first_viewed_at | **Unique (user_id, month)**. `stats` is a snapshot of the computed figures the story was written from; `first_viewed_at` decides whether to play the story view (§12.3) |
 
 Derived, never stored as truth: **level**, **evolution stage**, **companion expression**. A cached `user_levels` view may exist for speed, but it is rebuilt from `xp_transactions`.
 
@@ -630,7 +734,7 @@ Derived, never stored as truth: **level**, **evolution stage**, **companion expr
 | **1 · Core engine** | Missions (today and tomorrow), check-in and capacity, focus timer linked to missions, XP and leveling, evening carry-over | Commission the character artist |
 | **2 · Game experience** | Rive companion (all states), Lottie celebrations, achievements, unlockable variants | |
 | **3 · Intelligence** | AI coach, task breakdown, Boss Battles, capacity-aware planning | |
-| **4 · Personalization** | Growth dashboard, weekly report, calendar sync, **Mission Control theme** (theme picker appears), then Cozy | |
+| **4 · Personalization** | Growth dashboard, weekly report, **monthly recap** (§12.3: v1 stats, v2 constellation, v3 companion and AI story), calendar sync, **Mission Control theme** (theme picker appears), then Cozy | Recap v1 needs only Phase 1 data and can be pulled earlier |
 
 ---
 

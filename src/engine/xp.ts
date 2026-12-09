@@ -90,14 +90,19 @@ export type DailyBonusCode =
   | "all_critical"
   | "xp_target"
   | "two_focus_sessions"
-  | "reflection";
+  | "reflection"
+  | "five_day_run";
 
 export const DAILY_BONUS_XP: Record<DailyBonusCode, number> = {
   all_critical: 30,
   xp_target: 20,
   two_focus_sessions: 15,
   reflection: 10,
+  five_day_run: 20,
 };
+
+/** Consecutive days with a completed mission that earn the run bonus. */
+export const RUN_BONUS_DAYS = 5;
 
 /** Awarded once per milestone, not per day. */
 export const MILESTONE_BONUS_XP = 50;
@@ -110,6 +115,11 @@ export interface DayProgress {
   xpTarget: number;
   completedFocusSessions: number;
   reflectionDone: boolean;
+  /**
+   * Consecutive days, ending with this one, on which a mission was completed
+   * (0 if none was completed today). See punch.ts.
+   */
+  missionRun?: number;
 }
 
 /**
@@ -124,6 +134,9 @@ export function qualifyingDailyBonuses(day: DayProgress): DailyBonusCode[] {
   if (day.xpTarget > 0 && day.earnedXp >= day.xpTarget) codes.push("xp_target");
   if (day.completedFocusSessions >= 2) codes.push("two_focus_sessions");
   if (day.reflectionDone) codes.push("reflection");
+  // Every 5th day of a run (5, 10, 15…) earns the bonus once.
+  const run = day.missionRun ?? 0;
+  if (run > 0 && run % RUN_BONUS_DAYS === 0) codes.push("five_day_run");
   return codes;
 }
 

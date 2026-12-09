@@ -4,7 +4,7 @@
  *
  * The multipliers are product heuristics, to be calibrated with real data.
  */
-import type { Rating } from "./types";
+import type { Category, Rating } from "./types";
 
 export const ENERGY_MULTIPLIER: Record<Rating, number> = {
   1: 0.55,
@@ -96,4 +96,68 @@ export interface LoadCheck {
 export function checkLoad(plannedMinutes: number, recommendedMinutes: number): LoadCheck {
   const over = Math.max(0, plannedMinutes - recommendedMinutes);
   return { overloaded: over > 0, overByMinutes: over };
+}
+
+/** Which part of the plan a mission's time comes out of: Deep Work missions are deep work, the rest light work. */
+export type WorkKind = "deep" | "light";
+export const workKind = (category: Category): WorkKind => (category === "deep_work" ? "deep" : "light");
+
+export interface SegmentUsage {
+  size: number;
+  used: number;
+  left: number;
+}
+
+export interface CapacitySplit {
+  deep: SegmentUsage;
+  light: SegmentUsage;
+  buffer: SegmentUsage;
+  /** Deep work beyond its share, taken from light work's free time (and the reverse). */
+  deepIntoLight: number;
+  lightIntoDeep: number;
+  /** Used minutes beyond deep + light + buffer. */
+  pastCapacity: number;
+}
+
+/**
+ * Takes each kind's used minutes out of its own segment first. When one runs
+ * out, the rest comes from the other kind's free time, then from the buffer:
+ * the recommendation is one pool of time, split into suggested shares.
+ */
+export function splitUsage(
+  sizes: { deep: number; light: number; buffer: number },
+  used: { deep: number; light: number },
+): CapacitySplit {
+  let deepOver = Math.max(0, used.deep - sizes.deep);
+  let lightOver = Math.max(0, used.light - sizes.light);
+  let deepUsed = Math.min(sizes.deep, Math.max(0, used.deep));
+  let lightUsed = Math.min(sizes.light, Math.max(0, used.light));
+  const deepIntoLight = Math.min(sizes.light - lightUsed, deepOver);
+  const lightIntoDeep = Math.min(sizes.deep - deepUsed, lightOver);
+  deepOver -= deepIntoLight;
+  lightOver -= lightIntoDeep;
+  lightUsed += deepIntoLight;
+  deepUsed += lightIntoDeep;
+  const rest = deepOver + lightOver;
+  const bufferUsed = Math.min(sizes.buffer, rest);
+  const seg = (size: number, u: number): SegmentUsage => ({ size, used: u, left: size - u });
+  return {
+    deep: seg(sizes.deep, deepUsed),
+    light: seg(sizes.light, lightUsed),
+    buffer: seg(sizes.buffer, bufferUsed),
+    deepIntoLight,
+    lightIntoDeep,
+    pastCapacity: rest - bufferUsed,
+  };
+}
+
+/** Missions done since the latest check-in, against what that check-in recommended. */
+export function capacityUsage(usedMinutes: number, recommendedMinutes: number) {
+  const used = Math.max(0, usedMinutes);
+  return {
+    usedMinutes: used,
+    /** Recommended minutes not used yet: what the rest of today's missions should fit in. */
+    leftMinutes: Math.max(0, recommendedMinutes - used),
+    overMinutes: Math.max(0, used - recommendedMinutes),
+  };
 }

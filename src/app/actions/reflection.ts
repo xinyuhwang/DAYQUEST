@@ -1,7 +1,7 @@
 "use server";
 
 import { refresh } from "next/cache";
-import { addDays, reflectionOpen } from "@/engine";
+import { reflectionOpen } from "@/engine";
 import { getDayContext } from "@/lib/missions/server";
 import { parseWrapUpForm } from "@/lib/reflection/validate";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -14,21 +14,20 @@ export interface WrapUpFormState {
 
 /**
  * Wraps up a day (§3 step 8): records the reflection, which earns the +10
- * bonus, and carries the missions the user chose into the next day. Tonight's
- * wrap-up opens at 20:00; a missed yesterday can be wrapped up the next day,
- * carrying into today.
+ * bonus, and carries the missions the user chose into the next day. It opens
+ * at 20:00. Missions left unticked wait in the unfinished list (§4).
  */
 export async function wrapUpDay(prev: WrapUpFormState, form: FormData): Promise<WrapUpFormState> {
   const parsed = parseWrapUpForm(form);
   if (!parsed.ok) return { ...prev, message: parsed.error };
-  const { day: which, notes, carry } = parsed.value;
+  const { notes, carry } = parsed.value;
 
   const ctx = await getDayContext();
-  if (which === "today" && !reflectionOpen(new Date(), ctx.timezone, ctx.rolloverHour)) {
+  if (!reflectionOpen(new Date(), ctx.timezone, ctx.rolloverHour)) {
     return { ...prev, message: "The evening reflection opens at 8 PM." };
   }
-  const day = which === "today" ? ctx.today : addDays(ctx.today, -1);
-  const to = which === "today" ? ctx.tomorrow : ctx.today;
+  const day = ctx.today;
+  const to = ctx.tomorrow;
 
   if (carry.length > 0) {
     const { data: running } = await ctx.supabase
@@ -55,8 +54,6 @@ export async function wrapUpDay(prev: WrapUpFormState, form: FormData): Promise<
 
   try {
     await syncDailyBonuses(ctx, day);
-    // Missions carried into today can change today's bonuses (e.g. a new critical one).
-    if (to === ctx.today) await syncDailyBonuses(ctx, ctx.today);
   } catch (e) {
     console.error(e instanceof Error ? e.message : e);
   }

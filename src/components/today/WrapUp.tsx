@@ -14,13 +14,10 @@ const BONUS = DAILY_BONUS_XP.reflection;
 /**
  * The evening reflection (§3 step 8): a summary of the day and a gentle
  * carry-over, where the user picks which unfinished missions move on.
- * Also used the next day for a missed evening ("yesterday's loose ends").
+ * Unticked ones wait in the unfinished list on Today (§4).
  */
 export function WrapUpCard({ wrapUp }: { wrapUp: WrapUp }) {
   const [open, setOpen] = useState(false);
-  const tonight = wrapUp.day === "today";
-  const nextDay = tonight ? "tomorrow" : "today";
-
   if (wrapUp.reflection) {
     const { carried, notes } = wrapUp.reflection;
     return (
@@ -31,7 +28,7 @@ export function WrapUpCard({ wrapUp }: { wrapUp: WrapUp }) {
         </div>
         <p className="text-sm text-ink-muted">
           {carried > 0
-            ? `${carried} ${carried === 1 ? "mission" : "missions"} carried to ${nextDay}.`
+            ? `${carried} ${carried === 1 ? "mission" : "missions"} carried to tomorrow.`
             : "Nothing carried over."}{" "}
           Rest well.
         </p>
@@ -40,30 +37,19 @@ export function WrapUpCard({ wrapUp }: { wrapUp: WrapUp }) {
     );
   }
 
-  const { summary, unfinished } = wrapUp;
+  const { summary } = wrapUp;
   return (
-    <Card className="flex flex-col gap-4" aria-label={tonight ? "Evening reflection" : "Yesterday's loose ends"}>
+    <Card className="flex flex-col gap-4" aria-label="Evening reflection">
       <div>
-        <SectionLabel>{tonight ? "Evening reflection" : "Yesterday's loose ends"}</SectionLabel>
-        <p className="mt-1 text-sm text-ink-muted">
-          {tonight
-            ? "How did today go? Wrap it up and give tomorrow an easy start."
-            : `You didn't wrap up ${wrapUp.dayLabel}. ${unfinished.length} ${
-                unfinished.length === 1 ? "mission was" : "missions were"
-              } left unfinished. Bring any into today?`}
-        </p>
+        <SectionLabel>Evening reflection</SectionLabel>
+        <p className="mt-1 text-sm text-ink-muted">How did today go? Wrap it up and give tomorrow an easy start.</p>
       </div>
 
-      {tonight && (
-        <dl className="grid grid-cols-3 gap-2 text-sm">
-          <Stat label="Missions" value={`${summary.done} / ${summary.total}`} />
-          <Stat label="XP earned" value={String(summary.xp)} />
-          <Stat
-            label="Focus"
-            value={summary.focusMinutes > 0 ? formatMinutes(summary.focusMinutes) : "—"}
-          />
-        </dl>
-      )}
+      <dl className="grid grid-cols-3 gap-2 text-sm">
+        <Stat label="Missions" value={`${summary.done} / ${summary.total}`} />
+        <Stat label="XP earned" value={String(summary.xp)} />
+        <Stat label="Focus" value={summary.focusMinutes > 0 ? formatMinutes(summary.focusMinutes) : "—"} />
+      </dl>
 
       {open ? (
         <WrapUpForm wrapUp={wrapUp} onCancel={() => setOpen(false)} />
@@ -73,7 +59,7 @@ export function WrapUpCard({ wrapUp }: { wrapUp: WrapUp }) {
           onClick={() => setOpen(true)}
           className="self-start rounded-card bg-accent px-4 py-2 font-medium text-on-accent transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
-          {tonight ? "Wrap up the day" : "Sort out yesterday"}
+          Wrap up the day
         </button>
       )}
     </Card>
@@ -81,8 +67,6 @@ export function WrapUpCard({ wrapUp }: { wrapUp: WrapUp }) {
 }
 
 function WrapUpForm({ wrapUp, onCancel }: { wrapUp: WrapUp; onCancel: () => void }) {
-  const tonight = wrapUp.day === "today";
-  const nextDay = tonight ? "tomorrow" : "today";
   const uid = useId();
   // Optional missions start unticked: a nudge to let them go rather than pile up.
   const [carry, setCarry] = useState<Set<string>>(
@@ -108,9 +92,9 @@ function WrapUpForm({ wrapUp, onCancel }: { wrapUp: WrapUp; onCancel: () => void
 
       {wrapUp.unfinished.length > 0 ? (
         <fieldset className="flex flex-col gap-2">
-          <legend className="mb-1 text-sm font-medium">Carry to {nextDay}</legend>
+          <legend className="mb-1 text-sm font-medium">Carry to tomorrow</legend>
           <p className="mb-1 text-xs text-ink-muted">
-            Unticked missions stay on {tonight ? "today" : wrapUp.dayLabel}. Optional ones start unticked.
+            Unticked ones wait in your unfinished list, ready whenever you are. Optional ones start unticked.
           </p>
           <ul className="flex flex-col gap-1">
             {wrapUp.unfinished.map((m) => (
@@ -135,12 +119,12 @@ function WrapUpForm({ wrapUp, onCancel }: { wrapUp: WrapUp; onCancel: () => void
           <p className="rounded-card bg-surface-2 px-4 py-3 text-sm text-ink-muted" aria-live="polite">
             {total > 0 ? (
               <>
-                {tonight ? "Tomorrow" : "Today"} will have{" "}
+                Tomorrow will have{" "}
                 <span className="font-medium text-ink">{formatMinutes(total)}</span> planned
                 {carriedMinutes > 0 && `, including ${formatMinutes(carriedMinutes)} carried over`}.
               </>
             ) : (
-              `Nothing planned for ${nextDay} yet. A clean slate.`
+              "Nothing planned for tomorrow yet. A clean slate."
             )}
           </p>
         </fieldset>
@@ -176,7 +160,7 @@ function WrapUpForm({ wrapUp, onCancel }: { wrapUp: WrapUp; onCancel: () => void
           disabled={pending}
           className="rounded-card bg-accent px-4 py-2 font-medium text-on-accent transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60"
         >
-          {pending ? "Saving…" : `${tonight ? "Finish the day" : "Wrap up yesterday"} · +${BONUS} XP`}
+          {pending ? "Saving…" : `Finish the day · +${BONUS} XP`}
         </button>
         <button type="button" onClick={onCancel} className="rounded-card px-3 py-2 text-sm text-ink-muted hover:bg-surface-2">
           Cancel

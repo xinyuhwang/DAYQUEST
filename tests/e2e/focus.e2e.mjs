@@ -21,7 +21,7 @@ await suite("focus", async (t) => {
 
   await t.signIn();
   await page.getByText("No missions yet").waitFor();
-  await page.getByLabel("Mission").fill("Write thesis intro");
+  await page.getByLabel("Mission", { exact: true }).fill("Write thesis intro");
   await page.getByRole("button", { name: "60m", exact: true }).click();
   await page.getByRole("button", { name: "Critical", exact: true }).click();
   await page.getByRole("button", { name: "Hard", exact: true }).click();
@@ -131,7 +131,7 @@ await suite("focus", async (t) => {
   const other = t.email.replace("@", "-short@");
   const { page: sp } = await t.withContext({ storageState: undefined });
   await t.signIn(sp, other);
-  await sp.getByLabel("Mission").fill("Quick review");
+  await sp.getByLabel("Mission", { exact: true }).fill("Quick review");
   await sp.getByRole("button", { name: "Add mission" }).click();
   await sp.getByText("Quick review").first().waitFor();
   const otherBackdate = () =>

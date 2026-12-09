@@ -2,7 +2,7 @@
 -- Run with: pnpm db:test
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(53);
+select plan(57);
 
 -- Two users, created the way Supabase Auth would (fires the signup trigger).
 insert into auth.users (id, email) values
@@ -226,6 +226,37 @@ reset role;
 select is((select status::text from public.tasks where id = '10000000-0000-0000-0000-00000000000a'), 'planned',
   'the original is planned again');
 select is((select count(*) from public.tasks where user_id = '00000000-0000-0000-0000-00000000000a' and carried_from is not null), 0::bigint, 'the copy is gone');
+
+-- ---------------------------------------------------------------- bring forward (server)
+insert into public.tasks (id, user_id, title, est_minutes, planned_date, importance, status) values
+  ('30000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-00000000000a', 'old friday', 30, '2026-11-13', 'critical', 'planned'),
+  ('30000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-00000000000a', 'old saturday', 30, '2026-11-14', 'normal', 'planned'),
+  ('30000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-00000000000a', 'old done', 30, '2026-11-14', 'normal', 'done'),
+  ('30000000-0000-0000-0000-000000000004', '00000000-0000-0000-0000-00000000000a', 'future', 30, '2026-11-30', 'normal', 'planned');
+
+set local role authenticated;
+set local request.jwt.claims = '{"sub": "00000000-0000-0000-0000-00000000000a", "role": "authenticated"}';
+select throws_ok(
+  $$ select public.bring_forward('00000000-0000-0000-0000-00000000000a', '{}', '2026-11-20') $$,
+  '42501', null, 'A cannot call bring_forward (server only)');
+reset role;
+
+set local role service_role;
+select is(
+  cardinality(public.bring_forward('00000000-0000-0000-0000-00000000000a', array[
+    '30000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000002',
+    '30000000-0000-0000-0000-000000000003', '30000000-0000-0000-0000-000000000004',
+    '10000000-0000-0000-0000-00000000000b']::uuid[], '2026-11-20')),
+  2, 'bring_forward takes unfinished missions from any earlier day, nothing else');
+reset role;
+select is(
+  (select string_agg(title || ':' || status, ',' order by title) from public.tasks
+     where user_id = '00000000-0000-0000-0000-00000000000a' and planned_date = '2026-11-20'),
+  'old friday:planned,old saturday:planned', 'copies land on the target day');
+select is(
+  (select string_agg(status::text, ',' order by planned_date) from public.tasks
+     where id in ('30000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000002')),
+  'carried_over,carried_over', 'the originals stay on their days as carried_over');
 
 -- ---------------------------------------------------------------- anonymous
 set local role anon;

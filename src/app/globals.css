@@ -23,6 +23,9 @@
   --xp-soft: #e7f5ec;
   --warn: #9a5b0b;
   --warn-soft: #fdf3e3;
+  /* Punch card: check-in circle and completed-mission star. */
+  --checkin: #2563eb;
+  --star: #d97706;
 
   --radius-card: 14px;
   --radius-chip: 999px;
@@ -48,6 +51,8 @@
   --color-xp-soft: var(--xp-soft);
   --color-warn: var(--warn);
   --color-warn-soft: var(--warn-soft);
+  --color-checkin: var(--checkin);
+  --color-star: var(--star);
 
   --radius-card: var(--radius-card);
   --radius-chip: var(--radius-chip);

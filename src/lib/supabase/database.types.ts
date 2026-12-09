@@ -275,7 +275,10 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "carry_tasks":
+            "bring_forward":
+{ Args: { "p_ids": (string)[],"p_to": string,"p_user": string }; Returns: (string)[]
+                           },
+"carry_tasks":
 { Args: { "p_day": string,"p_ids": (string)[],"p_to": string,"p_user": string }; Returns: (string)[]
                            },
 "end_focus_session":

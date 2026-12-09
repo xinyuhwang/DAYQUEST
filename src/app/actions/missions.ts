@@ -157,3 +157,45 @@ export async function deleteMission(id: string): Promise<{ ok: boolean; error?: 
   refresh();
   return { ok: !error };
 }
+
+const MAX_IDS = 100;
+
+/**
+ * Brings unfinished missions from earlier days into today (§4). Each is a
+ * carry-over: the original stays on its day, a planned copy lands on today.
+ */
+export async function bringForward(ids: string[]): Promise<{ ok: boolean; moved: number; error?: string }> {
+  if (!Array.isArray(ids) || ids.length === 0 || ids.length > MAX_IDS || !ids.every(isUuid)) {
+    return { ok: false, moved: 0, error: "Pick at least one mission." };
+  }
+  const ctx = await getDayContext();
+  const { data, error } = await createAdminClient().rpc("bring_forward", {
+    p_user: ctx.userId,
+    p_ids: [...new Set(ids)],
+    p_to: ctx.today,
+  });
+  if (error) {
+    console.error(error.message);
+    return { ok: false, moved: 0, error: "Couldn't bring those missions over. Please try again." };
+  }
+  // New missions on today can change today's bonuses (e.g. a Critical one).
+  await resyncXp(ctx);
+  refresh();
+  return { ok: true, moved: (data ?? []).length };
+}
+
+/** Lets go of an unfinished mission from an earlier day: it leaves the list, kept as `dropped` for history. */
+export async function letGo(id: string): Promise<{ ok: boolean }> {
+  if (!isUuid(id)) return { ok: false };
+  const ctx = await getDayContext();
+  const { data, error } = await createAdminClient()
+    .from("tasks")
+    .update({ status: "dropped" })
+    .eq("id", id)
+    .eq("user_id", ctx.userId)
+    .lt("planned_date", ctx.today)
+    .in("status", ["planned", "active", "partial"])
+    .select("id");
+  refresh();
+  return { ok: !error && data.length === 1 };
+}

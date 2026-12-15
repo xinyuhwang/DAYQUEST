@@ -199,3 +199,32 @@ export async function letGo(id: string): Promise<{ ok: boolean }> {
   refresh();
   return { ok: !error && data.length === 1 };
 }
+
+/**
+ * Saves a new order for today's missions ("Use this order", §7.5). `ids` must
+ * be exactly today's missions; anything else is refused so a stale page
+ * can't reorder a list that has changed underneath it.
+ */
+export async function reorderMissions(ids: string[]): Promise<{ ok: boolean; error?: string }> {
+  if (!Array.isArray(ids) || ids.length === 0 || ids.length > MAX_IDS || !ids.every(isUuid)) return { ok: false };
+  const ctx = await getDayContext();
+  const admin = createAdminClient();
+  const { data: rows, error } = await admin
+    .from("tasks")
+    .select("id")
+    .eq("user_id", ctx.userId)
+    .eq("planned_date", ctx.today)
+    .is("parent_id", null)
+    .neq("status", "carried_over");
+  if (error) return { ok: false, error: "Couldn't save the order. Please try again." };
+  const today = new Set(rows.map((r) => r.id));
+  if (new Set(ids).size !== ids.length || ids.length !== today.size || !ids.every((id) => today.has(id))) {
+    refresh();
+    return { ok: false, error: "Your missions changed. Here's the updated list." };
+  }
+  const results = await Promise.all(
+    ids.map((id, i) => admin.from("tasks").update({ sort_order: i }).eq("id", id).eq("user_id", ctx.userId)),
+  );
+  refresh();
+  return results.every((r) => !r.error) ? { ok: true } : { ok: false, error: "Couldn't save the order. Please try again." };
+}

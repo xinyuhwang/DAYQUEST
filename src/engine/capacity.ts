@@ -4,7 +4,7 @@
  *
  * The multipliers are product heuristics, to be calibrated with real data.
  */
-import type { Category, Rating } from "./types";
+import type { Rating } from "./types";
 
 export const ENERGY_MULTIPLIER: Record<Rating, number> = {
   1: 0.55,
@@ -97,10 +97,6 @@ export function checkLoad(plannedMinutes: number, recommendedMinutes: number): L
   const over = Math.max(0, plannedMinutes - recommendedMinutes);
   return { overloaded: over > 0, overByMinutes: over };
 }
-
-/** Which part of the plan a mission's time comes out of: Deep Work missions are deep work, the rest light work. */
-export type WorkKind = "deep" | "light";
-export const workKind = (category: Category): WorkKind => (category === "deep_work" ? "deep" : "light");
 
 export interface SegmentUsage {
   size: number;

@@ -1,4 +1,4 @@
-// Morning check-in: validation, capacity wording, the report, overload, re-check-ins and the XP target.
+// Morning check-in (as the setup's third step): validation, capacity wording, the plan, the report, overload, re-check-ins and the XP target.
 import { suite } from "./lib.mjs";
 
 await suite("checkin", async (t) => {
@@ -26,19 +26,31 @@ await suite("checkin", async (t) => {
     if (mood) await page.getByRole("button", { name: new RegExp(mood) }).click();
     await page.locator("input[type=range]").fill(String(minutes));
     await page.getByRole("button", { name: submit }).click();
+    if (submit === "Check in") {
+      await page.getByRole("heading", { name: "Here's your plan for today" }).waitFor();
+      await t.shot("2b-plan");
+      const fit = await page.getByTestId("suggest-fit").innerText();
+      const deep = await page.getByTestId("suggest-deep").innerText();
+      const sessions = await page.getByRole("region", { name: "Focus sessions" }).innerText();
+      check("the plan after checking in: fits with 13m to spare, 36m more deep work than Steady supports, 6 sessions",
+        fit.includes("Your plan fits, with 13m to spare") && deep === "You planned 2h 30m of deep work, 36m more than that." &&
+          sessions.includes("About 6 focus sessions of 25 min: 5 deep, 1 light."),
+        [fit, deep, sessions].join(" | "));
+      await page.getByRole("button", { name: "Start my day →" }).click();
+    }
     await page.getByRole("button", { name: "Re-check in" }).waitFor();
     await page.waitForTimeout(500);
   }
 
-  await t.signIn();
-  await page.getByText("No missions yet").waitFor();
+  await t.signIn(page, t.email, { setup: true });
+  await page.getByRole("heading", { name: "Plan today's missions" }).waitFor();
   await add("Finish PhD application revisions", 90, "Critical", "Hard");
   await add("Tidy reading notes", 60, "Optional", "Medium");
-  await page.getByRole("button", { name: "Cancel" }).click();
-  check("not checked in: prompt with Start check-in", await page.getByRole("button", { name: "Start check-in" }).isVisible());
-  await t.shot("1-prompt");
+  check("planning shows the running total", await page.getByText("2 missions · 2h 30m planned").isVisible());
+  await t.shot("1-plan");
 
-  await page.getByRole("button", { name: "Start check-in" }).click();
+  await page.getByRole("button", { name: "Done planning →" }).click();
+  await page.getByRole("heading", { name: "How are you starting the day?" }).waitFor();
   await page.getByRole("button", { name: "Check in", exact: true }).click();
   await page.locator("p[role=alert]").first().waitFor();
   check("submitting empty shows energy and focus errors", (await page.locator("p[role=alert]").count()) === 2);

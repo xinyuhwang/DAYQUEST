@@ -89,14 +89,29 @@ export async function suite(name, body, { viewport = { width: 1280, height: 1000
       console.log(`${ok ? "✓" : "✗"} ${n}. ${label}${detail && !ok ? `  [${detail}]` : ""}`);
     },
     shot: (shotName, p = page) => p.screenshot({ path: `${SHOTS}${name}-${shotName}.png`, fullPage: true, caret: "initial" }),
-    /** Signs in through the UI and waits until the app has left /sign-in. */
-    async signIn(p = page, who = email) {
+    /**
+     * Signs in through the UI and waits until the app has left /sign-in. The
+     * morning setup is required, so unless `setup` is true this saves a
+     * check-in for today straight to the database (Okay/Steady, 4h: 163m
+     * recommended, no XP target) and the suite starts on the normal Today page.
+     */
+    async signIn(p = page, who = email, { setup = false } = {}) {
       if (!new URL(p.url()).pathname.startsWith("/sign-in")) await p.goto(APP);
       await p.getByLabel("Email").fill(who);
       await p.getByRole("button", { name: "Email me a code" }).click();
       await p.getByLabel("Sign-in code").fill(await signInCode(who));
       await p.getByRole("button", { name: "Continue" }).click();
       await p.waitForURL((u) => !u.pathname.startsWith("/sign-in"), { timeout: 15000 });
+      if (setup || new URL(p.url()).pathname !== "/") return;
+      t.checkInBySql(who);
+      await p.reload();
+      await p.getByRole("heading", { name: "Today's missions", exact: true }).waitFor();
+    },
+    /** Saves today's check-in directly, skipping the required setup (see signIn). */
+    checkInBySql(who = email) {
+      sql(`insert into public.daily_checkins (user_id, day, energy, focus, available_min, capacity_min, recommended_min)
+        select p.id, (now() at time zone p.timezone - make_interval(hours => coalesce(p.day_rollover_hour, 4)))::date, 3, 3, 240, 204, 163
+        from public.profiles p join auth.users u on u.id = p.id where u.email = '${who}'`);
     },
     /** A second browser context sharing this session (e.g. a phone-sized one). */
     async withContext(options) {

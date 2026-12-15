@@ -7,6 +7,7 @@ import { getPunchCard } from "@/lib/punch/server";
 import { getOpenSession } from "@/lib/focus/server";
 import { getWrapUpState } from "@/lib/reflection/server";
 import { getDayXp } from "@/lib/xp/sync";
+import { setupStepFor } from "@/lib/setup/steps";
 
 export default function TodayPage({ searchParams }: PageProps<"/">) {
   return (
@@ -36,6 +37,12 @@ async function Day({ searchParams }: { searchParams: PageProps<"/">["searchParam
     view === "today" ? getPunchCard(ctx) : Promise.resolve(null),
   ]);
 
+  // The morning setup is required: it replaces Today until the check-in (§3). Tomorrow never shows it.
+  const setupStep =
+    view === "today"
+      ? setupStepFor({ requested: params.step, checkedIn: checkin !== null, hasUnfinished: unfinished.length > 0 })
+      : null;
+
   return (
     <DayView
       key={view}
@@ -49,6 +56,7 @@ async function Day({ searchParams }: { searchParams: PageProps<"/">["searchParam
       wrapUp={wrapUp}
       unfinished={unfinished}
       punchCard={punchCard}
+      setupStep={setupStep}
     />
   );
 }

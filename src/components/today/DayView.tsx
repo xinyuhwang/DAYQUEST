@@ -13,7 +13,9 @@ import type { PunchCard as PunchCardData } from "@/lib/punch/server";
 import type { WrapUpState } from "@/lib/reflection/server";
 import type { DayXp } from "@/lib/xp/sync";
 import type { MissionDay } from "@/lib/missions/validate";
+import type { SetupStep } from "@/lib/setup/steps";
 import { CapacityCard } from "./Checkin";
+import { MorningSetup } from "./MorningSetup";
 import { MissionForm } from "./MissionForm";
 import { MissionItem } from "./MissionItem";
 import { PunchCard } from "./PunchCard";
@@ -31,6 +33,7 @@ export function DayView({
   wrapUp,
   unfinished,
   punchCard,
+  setupStep,
 }: {
   day: MissionDay;
   dayLabel: string;
@@ -45,6 +48,8 @@ export function DayView({
   /** Unfinished missions from earlier days; today's view only. */
   unfinished: UnfinishedMission[];
   punchCard: PunchCardData | null;
+  /** The morning setup step to show instead of the normal page; today only, until the check-in. */
+  setupStep: SetupStep | null;
 }) {
   // Checkbox taps update instantly; the server result replaces this on refresh.
   const [optimistic, setOptimisticDone] = useOptimistic(missions, (state, change: { id: string; done: boolean }) =>
@@ -138,85 +143,97 @@ export function DayView({
         />
       )}
 
-      {focusSession && (
-        <Link
-          href="/focus"
-          className="flex items-center justify-between gap-3 rounded-card border border-accent bg-accent-soft px-5 py-3 text-sm shadow-card hover:opacity-90"
-        >
-          <span className="min-w-0">
-            <span className="font-medium text-accent">Focus session running</span>
-            <span className="block truncate text-ink-muted">{focusSession.taskTitle}</span>
-          </span>
-          <span className="shrink-0 font-medium text-accent">Return to focus →</span>
-        </Link>
-      )}
-
-      {unfinished.length > 0 && <UnfinishedCard missions={unfinished} todayMinutes={plannedMinutes} />}
-      {wrapUp?.tonight && !wrapUp.tonight.reflection && <WrapUpCard key="tonight" wrapUp={wrapUp.tonight} />}
-
-      {day === "today" && (
-        <CapacityCard
+      {setupStep ? (
+        <MorningSetup
+          step={setupStep}
+          missions={optimistic}
+          unfinished={unfinished}
           checkin={checkin}
-          plannedMinutes={plannedMinutes}
-          remainingMinutes={optimistic.filter((m) => m.status !== "done").reduce((sum, m) => sum + m.estimatedMinutes, 0)}
           used={usedSince(optimistic, checkin?.at)}
-          optionalOpen={optimistic.filter((m) => m.importance === "optional" && m.status !== "done").length}
         />
-      )}
+      ) : (
+        <>
+          {focusSession && (
+            <Link
+              href="/focus"
+              className="flex items-center justify-between gap-3 rounded-card border border-accent bg-accent-soft px-5 py-3 text-sm shadow-card hover:opacity-90"
+            >
+              <span className="min-w-0">
+                <span className="font-medium text-accent">Focus session running</span>
+                <span className="block truncate text-ink-muted">{focusSession.taskTitle}</span>
+              </span>
+              <span className="shrink-0 font-medium text-accent">Return to focus →</span>
+            </Link>
+          )}
 
-      <Card className="flex flex-col gap-1">
-        <div className="mb-1 flex items-baseline justify-between gap-2">
-          <h2 className="text-lg font-semibold">{day === "today" ? "Today's missions" : "Tomorrow's missions"}</h2>
-          {optimistic.length > 0 && <span className="text-sm text-ink-muted">{formatMinutes(plannedMinutes)} planned</span>}
-        </div>
+          {unfinished.length > 0 && <UnfinishedCard missions={unfinished} todayMinutes={plannedMinutes} />}
+          {wrapUp?.tonight && !wrapUp.tonight.reflection && <WrapUpCard key="tonight" wrapUp={wrapUp.tonight} />}
 
-        {optimistic.length === 0 && !adding && (
-          <p className="py-4 text-sm text-ink-muted">
-            {day === "today" ? "A fresh day. What's the one thing that would make it count?" : "Plan tomorrow tonight and wake up knowing where to start."}
-          </p>
-        )}
-
-        {optimistic.length > 0 && (
-          <ul className="flex flex-col divide-y divide-line">
-            {optimistic.map((m) => (
-              <MissionItem
-                key={m.id}
-                mission={m}
-                day={day}
-                onToggle={day === "today" ? (done) => toggle(m.id, done) : undefined}
-                canFocus={day === "today" && !focusSession}
-                focusing={focusSession?.taskId === m.id}
-              />
-            ))}
-          </ul>
-        )}
-
-        {adding ? (
-          <div className="mt-3 rounded-card border border-line bg-canvas p-4">
-            <MissionForm
-              key={day}
-              action={createMission}
-              day={day}
-              submitLabel="Add mission"
-              onCancel={optimistic.length > 0 ? () => setAdding(false) : undefined}
+          {day === "today" && (
+            <CapacityCard
+              checkin={checkin}
+              remainingMinutes={optimistic.filter((m) => m.status !== "done").reduce((sum, m) => sum + m.estimatedMinutes, 0)}
+              used={usedSince(optimistic, checkin?.at)}
+              planned={plannedSince(optimistic, checkin?.at)}
+              optionalOpen={optimistic.filter((m) => m.importance === "optional" && m.status !== "done").length}
             />
-          </div>
-        ) : (
-          <button
-            type="button"
-            onClick={() => setAdding(true)}
-            className="mt-2 self-start rounded-card px-3 py-2 text-sm font-medium text-accent hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent"
-          >
-            + Add a mission
-          </button>
-        )}
-      </Card>
+          )}
 
-      {day === "today" && todayXp && <XpTodayCard xp={todayXp} />}
-      {wrapUp?.tonight?.reflection && <WrapUpCard key="done" wrapUp={wrapUp.tonight} />}
-      {punchCard && <PunchCard card={punchCard} />}
-      {day === "today" && wrapUp && !wrapUp.tonight && (
-        <p className="px-1 text-center text-xs text-ink-muted">The evening reflection opens at 8 PM.</p>
+          <Card className="flex flex-col gap-1">
+            <div className="mb-1 flex items-baseline justify-between gap-2">
+              <h2 className="text-lg font-semibold">{day === "today" ? "Today's missions" : "Tomorrow's missions"}</h2>
+              {optimistic.length > 0 && <span className="text-sm text-ink-muted">{formatMinutes(plannedMinutes)} planned</span>}
+            </div>
+
+            {optimistic.length === 0 && !adding && (
+              <p className="py-4 text-sm text-ink-muted">
+                {day === "today" ? "A fresh day. What's the one thing that would make it count?" : "Plan tomorrow tonight and wake up knowing where to start."}
+              </p>
+            )}
+
+            {optimistic.length > 0 && (
+              <ul className="flex flex-col divide-y divide-line">
+                {optimistic.map((m) => (
+                  <MissionItem
+                    key={m.id}
+                    mission={m}
+                    day={day}
+                    onToggle={day === "today" ? (done) => toggle(m.id, done) : undefined}
+                    canFocus={day === "today" && !focusSession}
+                    focusing={focusSession?.taskId === m.id}
+                  />
+                ))}
+              </ul>
+            )}
+
+            {adding ? (
+              <div className="mt-3 rounded-card border border-line bg-canvas p-4">
+                <MissionForm
+                  key={day}
+                  action={createMission}
+                  day={day}
+                  submitLabel="Add mission"
+                  onCancel={optimistic.length > 0 ? () => setAdding(false) : undefined}
+                />
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setAdding(true)}
+                className="mt-2 self-start rounded-card px-3 py-2 text-sm font-medium text-accent hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent"
+              >
+                + Add a mission
+              </button>
+            )}
+          </Card>
+
+          {day === "today" && todayXp && <XpTodayCard xp={todayXp} />}
+          {wrapUp?.tonight?.reflection && <WrapUpCard key="done" wrapUp={wrapUp.tonight} />}
+          {punchCard && <PunchCard card={punchCard} />}
+          {day === "today" && wrapUp && !wrapUp.tonight && (
+            <p className="px-1 text-center text-xs text-ink-muted">The evening reflection opens at 8 PM.</p>
+          )}
+        </>
       )}
     </div>
   );
@@ -328,8 +345,15 @@ function usedSince(missions: Mission[], since: string | undefined): { deep: numb
   const from = Date.parse(since);
   for (const m of missions) {
     if (m.status === "done" && (m.completedAt === null || Date.parse(m.completedAt) >= from)) {
-      used[workKind(m.category)] += m.estimatedMinutes;
+      used[workKind(m)] += m.estimatedMinutes;
     }
   }
   return used;
+}
+
+/** Minutes this check-in covers, by kind: missions done since it plus those still to do. */
+function plannedSince(missions: Mission[], since: string | undefined): { deep: number; light: number } {
+  const planned = usedSince(missions, since);
+  for (const m of missions) if (m.status !== "done") planned[workKind(m)] += m.estimatedMinutes;
+  return planned;
 }

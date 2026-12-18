@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { addDays, CUSTOM_FOCUS_RANGE, dayKey, remainingMs } from "@/engine";
-import { getDayContext } from "@/lib/missions/server";
+import { getDayContext, getLatestCheckin } from "@/lib/missions/server";
 import { toClock } from "@/lib/focus/server";
 import { setTaskDone } from "@/lib/missions/complete";
 import { repairFocusXp, syncDailyBonuses, syncFocusXp, type FocusAwardReason } from "@/lib/xp/sync";
@@ -34,6 +34,8 @@ export async function startFocus(taskId: string, minutes: number): Promise<{ err
   if (!task) return { error: "That mission doesn't exist." };
   if (task.planned_date !== ctx.today) return { error: "Focus sessions are for today's missions." };
   if (task.status === "done") return { error: "This mission is already done." };
+  // Focus opens after the morning setup (§3).
+  if (!(await getLatestCheckin(ctx, ctx.today))) return { error: "Finish your morning setup first." };
 
   try {
     await repairFocusXp(ctx);

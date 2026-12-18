@@ -67,13 +67,24 @@ Five main areas:
 ![Daily experience: check-in → capacity → AI planning → companion → focus → level-up → reflection](images/daily-experience-flow.png)
 
 1. **Plan ahead (optional).** The evening before, add tomorrow's missions in a **Tomorrow** view.
-2. **Morning check-in** (under 45 s): energy, focus, mood, available time.
+2. **Morning setup** ✅ (required, see below): review unfinished missions → plan today → check in → your plan.
 3. **Capacity calculation:** the system estimates a realistic workload.
-4. **AI mission planning:** the coach orders missions by priority and capacity, and flags overload.
+4. **AI mission planning** (Phase 3): the coach explains the plan in words. It never reorders or moves missions on its own; the order and what waits are the user's call.
 5. **Companion greeting:** the companion introduces today's mission.
 6. **Focus and completion:** focus sessions and completed missions earn XP.
 7. **Level-up and evolution:** the companion reacts to milestones.
 8. **Evening reflection:** summary, gentle carry-over of unfinished missions, and a suggested plan for tomorrow.
+
+**Morning setup** ✅: until today's check-in, Today shows a four-step setup instead of the normal page. It is **required**: there is no skip.
+
+1. **Review**: unfinished missions from earlier days (§4), grouped by day. Non-optional ones start ticked. **Bring N into today**, **Let go** on any one, or **Not now**. Skipped when nothing is unfinished.
+2. **Plan**: today's missions and the add form, with a running total. **Done planning →** needs at least one mission.
+3. **Check in**: energy, focus, mood, time available (§7.1).
+4. **Your plan** (§7.5), then **Start my day →** opens the normal Today page.
+
+- The step lives in the URL (`/?step=review|plan|checkin|suggest`), so a reload keeps it. Plan → Review and Check in → Plan have back buttons.
+- During the setup, the **Tomorrow** tab, **Recap** and **Settings** stay open. **Focus mode** waits: `/focus` and starting a session both ask the user to finish the setup first (a session already running is always shown).
+- After the setup, **Your plan** stays reachable from the capacity card. A **re-check-in** later in the day happens on the capacity card and doesn't restart the setup.
 
 **Day boundary** ✅:
 
@@ -314,6 +325,18 @@ You can re-check in at any point in the day (for example, exhausted after lunch)
 - Each check-in is stored as a **new snapshot**; earlier ones are never overwritten.
 
 ---
+
+### 7.5 Your plan ✅
+
+Shown after the check-in (setup step 4) and from the capacity card. It informs; the user decides.
+
+1. **Does it fit?** Open missions against the recommended time left: "Fits, with 13m to spare" or "Over by 1h 29m". When over, **no mission is picked for the user**: they choose what waits, with **Move to tomorrow** on each mission in the list below.
+2. **Deep and light work.** The deep-work share (§7.3) is a **ceiling, not a quota**:
+   - Deep work is **Deep Work missions, plus Hard missions in Research, Learning or Writing**; everything else is light work.
+   - The deep segment shows the planned deep work, up to the ceiling. Unplanned deep time counts as light work ("No deep work planned, so all 1h 1m goes to light work"). Light time never turns into deep work.
+   - Deep work planned beyond the ceiling is named ("You planned 1h 30m of deep work, 56m more than that"). The capacity card on Today applies the same split.
+3. **Your order.** Missions in the order they were added. **↑ / ↓** move one at a time and save the order (`sort_order`); **Tomorrow** moves one to tomorrow. No automatic order.
+4. **Focus sessions.** 25-minute sessions in the recommendation and how many are deep ("About 6 focus sessions of 25 min: 5 deep, 1 light"), with the break rhythm and the buffer.
 
 ## 8. Focus mode & Boss Battles
 

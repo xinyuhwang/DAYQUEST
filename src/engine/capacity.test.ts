@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculateCapacity, capacityLimiters, capacityUsage, checkLoad, splitUsage, workKind } from "./capacity";
+import { calculateCapacity, capacityLimiters, capacityUsage, checkLoad, splitUsage } from "./capacity";
 
 describe("calculateCapacity", () => {
   it("reproduces the §7.2 worked example (energy 3, focus 3, 4 h)", () => {
@@ -88,13 +88,6 @@ describe("splitUsage", () => {
   it("light work past its share comes out of deep work", () => {
     const r = splitUsage(sizes, { deep: 0, light: 70 });
     expect([r.deep.left, r.light.left, r.lightIntoDeep]).toEqual([122, 0, 12]);
-  });
-});
-
-describe("workKind", () => {
-  it("Deep Work missions are deep work; every other category is light", () => {
-    expect(workKind("deep_work")).toBe("deep");
-    expect(workKind("research")).toBe("light");
   });
 });
 

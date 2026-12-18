@@ -1,27 +1,38 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useId, useState } from "react";
-import { calculateCapacity, capacityLimiters, capacityUsage, checkLoad, splitUsage, type Mood, type Rating } from "@/engine";
+import {
+  adaptSplit,
+  calculateCapacity,
+  capacityLimiters,
+  capacityUsage,
+  checkLoad,
+  splitUsage,
+  type Mood,
+  type Rating,
+} from "@/engine";
 import { submitCheckin, type CheckinFormState } from "@/app/actions/checkin";
 import { Card, Chip, SectionLabel } from "@/components/ui";
 import { formatMinutes } from "@/lib/format";
 import { AVAILABLE_MIN, ENERGY_LABEL, FOCUS_LABEL, MOOD_EMOJI, MOOD_LABEL, MOODS, RATINGS } from "@/lib/labels";
 import type { LatestCheckin } from "@/lib/missions/server";
 
-/** Today's capacity: a prompt to check in, the check-in form, or the capacity report. */
+/** Today's capacity after the check-in: the report, or the re-check-in form. */
 export function CapacityCard({
   checkin,
-  plannedMinutes,
   remainingMinutes,
   used,
+  planned,
   optionalOpen,
 }: {
   checkin: LatestCheckin | null;
-  plannedMinutes: number;
   /** Minutes of missions not done yet: what the overload check compares, since a re-check-in sizes only the time left. */
   remainingMinutes: number;
   /** Estimated minutes of missions done since the latest check-in, by kind of work. */
   used: { deep: number; light: number };
+  /** Minutes of missions this check-in covers (done since it, plus still to do), by kind of work. */
+  planned: { deep: number; light: number };
   /** Optional missions not done yet: the first ones to move when overloaded. */
   optionalOpen: number;
 }) {
@@ -43,25 +54,8 @@ export function CapacityCard({
     );
   }
 
-  if (!checkin) {
-    return (
-      <Card className="flex flex-col gap-3">
-        <SectionLabel>Today&apos;s capacity</SectionLabel>
-        <p className="text-sm text-ink-muted">
-          How are you starting the day? A quick check-in shows how much of your{" "}
-          {plannedMinutes > 0 ? `${formatMinutes(plannedMinutes)} plan` : "day"} is realistic and sets today&apos;s XP
-          target.
-        </p>
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          className="self-start rounded-card bg-accent px-4 py-2 font-medium text-on-accent transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-        >
-          Start check-in
-        </button>
-      </Card>
-    );
-  }
+  // Before the check-in, Today shows the morning setup instead (§3).
+  if (!checkin) return null;
 
   const report = calculateCapacity({
     availableMinutes: checkin.availableMinutes,
@@ -73,10 +67,9 @@ export function CapacityCard({
   const load = checkLoad(remainingMinutes, usage.leftMinutes);
   // The bar spans all the time the user gave, so the parts add up to it.
   const total = Math.max(1, checkin.availableMinutes);
-  const split = splitUsage(
-    { deep: report.deepWorkMinutes, light: report.lightWorkMinutes, buffer: report.bufferMinutes },
-    used,
-  );
+  // Deep work is a ceiling: time nobody planned deep work for counts as light work (§7.3).
+  const shares = adaptSplit({ deep: report.deepWorkMinutes, light: report.lightWorkMinutes }, planned);
+  const split = splitUsage({ deep: shares.deep, light: shares.light, buffer: report.bufferMinutes }, used);
   const anyUsed = usage.usedMinutes > 0;
   const parts: {
     label: string;
@@ -86,8 +79,8 @@ export function CapacityCard({
     className: string;
     style?: React.CSSProperties;
   }[] = [
-    { label: "Deep work", minutes: report.deepWorkMinutes, left: split.deep.left, className: "bg-accent" },
-    { label: "Light work", minutes: report.lightWorkMinutes, left: split.light.left, className: "bg-xp" },
+    { label: "Deep work", minutes: shares.deep, left: split.deep.left, className: "bg-accent" },
+    { label: "Light work", minutes: shares.light, left: split.light.left, className: "bg-xp" },
     { label: "Buffer", minutes: report.bufferMinutes, left: split.buffer.left, className: "bg-line" },
     ...(report.setAsideMinutes > 0 ? [{ label: "Set aside", minutes: report.setAsideMinutes, className: "", style: HATCH }] : []),
   ];
@@ -148,6 +141,19 @@ export function CapacityCard({
               : `Light work went ${formatMinutes(split.lightIntoDeep)} past its share, so that came out of deep work.`}
           </p>
         )}
+        {shares.toLight > 0 && (
+          <p className="text-xs text-ink-muted" data-testid="capacity-to-light">
+            {shares.deep === 0
+              ? `No deep work planned, so its ${formatMinutes(shares.toLight)} counts as light work.`
+              : `${formatMinutes(shares.deep)} of deep work planned, so the other ${formatMinutes(shares.toLight)} counts as light work.`}
+          </p>
+        )}
+        {shares.deepOver > 0 && (
+          <p className="text-xs text-warn" data-testid="capacity-deep-over">
+            {formatMinutes(planned.deep)} of deep work planned; with {FOCUS_LABEL[checkin.focus]} focus about{" "}
+            {formatMinutes(report.deepWorkMinutes)} is realistic.
+          </p>
+        )}
         <dl className={`grid gap-2 text-sm ${parts.length > 3 ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3"}`}>
           {parts.map((p) => (
             <div key={p.label} className="flex flex-col">
@@ -192,26 +198,36 @@ export function CapacityCard({
           Checked in at {checkin.time} · energy {ENERGY_LABEL[checkin.energy]} · focus {FOCUS_LABEL[checkin.focus]}
           {checkin.mood && ` · ${MOOD_LABEL[checkin.mood]}`} · {formatMinutes(checkin.availableMinutes)} available
         </p>
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          className="rounded-card px-3 py-1.5 text-sm font-medium text-accent hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent"
-        >
-          Re-check in
-        </button>
+        <div className="flex flex-wrap gap-1">
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            className="rounded-card px-3 py-1.5 text-sm font-medium text-accent hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent"
+          >
+            Re-check in
+          </button>
+          <Link
+            href="/?step=suggest"
+            className="rounded-card px-3 py-1.5 text-sm font-medium text-accent hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent"
+          >
+            Your plan
+          </Link>
+        </div>
       </div>
     </Card>
   );
 }
 
-function CheckinForm({
+export function CheckinForm({
   previous,
   onSaved,
   onCancel,
+  cancelLabel = "Cancel",
 }: {
   previous: LatestCheckin | null;
   onSaved: () => void;
   onCancel: () => void;
+  cancelLabel?: string;
 }) {
   const [energy, setEnergy] = useState<Rating | null>(previous?.energy ?? null);
   const [focus, setFocus] = useState<Rating | null>(previous?.focus ?? null);
@@ -338,7 +354,7 @@ function CheckinForm({
           {pending ? "Saving…" : previous ? "Update my plan" : "Check in"}
         </button>
         <button type="button" onClick={onCancel} className="rounded-card px-3 py-2 text-sm text-ink-muted hover:bg-surface-2">
-          Cancel
+          {cancelLabel}
         </button>
       </div>
     </form>

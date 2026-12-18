@@ -40,14 +40,17 @@ export function UnfinishedCard({ missions, todayMinutes }: { missions: Unfinishe
   );
 }
 
-function UnfinishedList({
+export function UnfinishedList({
   missions,
   todayMinutes,
   onClose,
+  onBrought,
 }: {
   missions: UnfinishedMission[];
   todayMinutes: number;
   onClose: () => void;
+  /** Called after missions were brought into today. */
+  onBrought?: () => void;
 }) {
   // Optional missions start unticked, like the evening carry-over.
   const [picked, setPicked] = useState<Set<string>>(
@@ -72,7 +75,10 @@ function UnfinishedList({
     startTransition(async () => {
       const r = await bringForward(chosen.map((m) => m.id));
       if (!r.ok) setError(r.error ?? "Couldn't bring those missions over.");
-      else setError(null);
+      else {
+        setError(null);
+        onBrought?.();
+      }
     });
   const drop = (m: UnfinishedMission) => {
     if (!window.confirm(`Let go of “${m.title}”? It leaves this list for good.`)) return;

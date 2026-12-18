@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { FocusMode } from "@/components/focus/FocusMode";
 import { Card } from "@/components/ui";
 import { completedSessionsToday, getOpenSession } from "@/lib/focus/server";
-import { getDayContext } from "@/lib/missions/server";
+import { getDayContext, getLatestCheckin } from "@/lib/missions/server";
 
 export const metadata: Metadata = { title: "Focus · DAYQUEST" };
 
@@ -20,7 +20,26 @@ export default function FocusPage() {
 
 async function Focus() {
   const ctx = await getDayContext();
-  const [session, completedToday] = await Promise.all([getOpenSession(ctx), completedSessionsToday(ctx)]);
+  const [session, completedToday, checkin] = await Promise.all([
+    getOpenSession(ctx),
+    completedSessionsToday(ctx),
+    getLatestCheckin(ctx, ctx.today),
+  ]);
+
+  // Focus opens after the morning setup (§3). A session already running is always shown.
+  if (!session && !checkin) {
+    return (
+      <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 py-8">
+        <Card className="flex flex-col items-center gap-3 text-center">
+          <h1 className="text-lg font-semibold">Finish your morning setup first</h1>
+          <p className="text-sm text-ink-muted">Plan today and check in, then focus mode opens.</p>
+          <Link href="/" className="rounded-card bg-accent px-4 py-2 font-medium text-on-accent hover:opacity-90">
+            Back to Today
+          </Link>
+        </Card>
+      </div>
+    );
+  }
 
   if (!session) {
     return (

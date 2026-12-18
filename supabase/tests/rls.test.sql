@@ -2,7 +2,7 @@
 -- Run with: pnpm db:test
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(57);
+select plan(58);
 
 -- Two users, created the way Supabase Auth would (fires the signup trigger).
 insert into auth.users (id, email) values
@@ -78,9 +78,13 @@ select throws_ok(
 select throws_ok(
   $$ update public.profiles set day_rollover_hour = 6 $$,
   '42501', null, 'A cannot change their rollover hour directly');
-select lives_ok(
-  $$ update public.profiles set theme_variants = '{"accent": "indigo"}' $$,
-  'A can still update their theme choices');
+-- Variant choices are checked against unlocks by the server: server-owned too.
+select throws_ok(
+  $$ update public.profiles set theme_variants = '{"accent": "amber"}' $$,
+  '42501', null, 'A cannot pick theme variants directly');
+select throws_ok(
+  $$ update public.profiles set unlocks_seen_at = now() $$,
+  '42501', null, 'A cannot mark unlocks seen directly');
 select throws_ok(
   $$ select public.carry_tasks('00000000-0000-0000-0000-00000000000a', '2026-11-18', '2026-11-19', '{}') $$,
   '42501', null, 'A cannot call carry_tasks (server only)');

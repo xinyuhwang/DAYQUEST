@@ -51,7 +51,11 @@ function driftFor(serverNow: number): number {
 export function useClock(serverNow: number): number {
   return useSyncExternalStore(
     subscribe,
-    () => (now || Date.now()) + driftFor(serverNow),
+    () => {
+      // Before the first tick, keep one reading: a snapshot must not change between calls.
+      if (!now) now = Date.now();
+      return now + driftFor(serverNow);
+    },
     () => serverNow,
   );
 }

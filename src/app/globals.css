@@ -35,6 +35,27 @@
   color-scheme: light;
 }
 
+/*
+ * Accent variants, unlocked by level (DESIGN.md §11.3). Set as data-accent on
+ * <html>; Indigo is the default above. Each must keep --on-accent readable.
+ */
+:root[data-theme="minimal"][data-accent="sage"] {
+  --accent: #4a7560;
+  --accent-soft: #eaf2ed;
+}
+:root[data-theme="minimal"][data-accent="ocean"] {
+  --accent: #0b6a94;
+  --accent-soft: #e5f2f8;
+}
+:root[data-theme="minimal"][data-accent="rose"] {
+  --accent: #be2f62;
+  --accent-soft: #fcecf2;
+}
+:root[data-theme="minimal"][data-accent="amber"] {
+  --accent: #a85208;
+  --accent-soft: #fdf1e3;
+}
+
 /* Later: :root[data-theme="mission"] and :root[data-theme="cozy"] supply the same names. */
 
 @theme inline {
@@ -59,6 +80,18 @@
   --shadow-card: var(--shadow-card);
 
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Flip-clock timer skin: each digit tile flips in when it changes. */
+@keyframes flip {
+  from {
+    transform: perspective(300px) rotateX(-80deg);
+    opacity: 0.4;
+  }
+  to {
+    transform: perspective(300px) rotateX(0);
+    opacity: 1;
+  }
 }
 
 body {

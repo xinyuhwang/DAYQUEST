@@ -5,6 +5,7 @@ import { FocusMode } from "@/components/focus/FocusMode";
 import { Card } from "@/components/ui";
 import { completedSessionsToday, getOpenSession } from "@/lib/focus/server";
 import { getDayContext, getLatestCheckin } from "@/lib/missions/server";
+import { getUnlockState } from "@/lib/unlocks/server";
 
 export const metadata: Metadata = { title: "Focus · DAYQUEST" };
 
@@ -20,10 +21,11 @@ export default function FocusPage() {
 
 async function Focus() {
   const ctx = await getDayContext();
-  const [session, completedToday, checkin] = await Promise.all([
+  const [session, completedToday, checkin, unlocks] = await Promise.all([
     getOpenSession(ctx),
     completedSessionsToday(ctx),
     getLatestCheckin(ctx, ctx.today),
+    getUnlockState(ctx),
   ]);
 
   // Focus opens after the morning setup (§3). A session already running is always shown.
@@ -63,6 +65,7 @@ async function Focus() {
       taskTitle={taskTitle}
       serverNow={serverNow}
       completedToday={completedToday}
+      timerSkin={unlocks.appearance.timer}
     />
   );
 }

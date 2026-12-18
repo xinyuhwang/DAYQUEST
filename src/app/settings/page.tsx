@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { levelFromTotalXp } from "@/engine";
+import { AppearanceForm } from "@/components/settings/AppearanceForm";
 import { DaySettingsForm } from "@/components/settings/DaySettingsForm";
 import { Card } from "@/components/ui";
-import { getDayContext } from "@/lib/missions/server";
+import { getDayContext, getTotalXp } from "@/lib/missions/server";
 import { daySettingsLockedUntil } from "@/lib/settings/server";
+import { getUnlockState } from "@/lib/unlocks/server";
 
 export const metadata: Metadata = { title: "Settings · DAYQUEST" };
 
@@ -26,12 +29,21 @@ export default function SettingsPage() {
 
 async function Settings() {
   const ctx = await getDayContext();
+  const [lockedUntil, unlocks, totalXp] = await Promise.all([daySettingsLockedUntil(ctx), getUnlockState(ctx), getTotalXp(ctx)]);
   return (
-    <DaySettingsForm
-      timezone={ctx.timezone}
-      rolloverHour={ctx.rolloverHour}
-      timeZones={Intl.supportedValuesOf("timeZone")}
-      lockedUntil={await daySettingsLockedUntil(ctx)}
-    />
+    <>
+      <DaySettingsForm
+        timezone={ctx.timezone}
+        rolloverHour={ctx.rolloverHour}
+        timeZones={Intl.supportedValuesOf("timeZone")}
+        lockedUntil={lockedUntil}
+      />
+      <AppearanceForm
+        appearance={unlocks.appearance}
+        unlocked={unlocks.unlocked}
+        fresh={unlocks.fresh}
+        level={levelFromTotalXp(totalXp).level}
+      />
+    </>
   );
 }

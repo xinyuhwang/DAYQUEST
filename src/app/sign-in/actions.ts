@@ -1,6 +1,8 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { ACCENT_COOKIE } from "@/lib/appearance";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { isValidTimeZone, normalizeCode, normalizeEmail, safeNextPath } from "@/lib/auth";
@@ -70,5 +72,7 @@ export async function verifyCode(_prev: SignInState, formData: FormData): Promis
 export async function signOut(): Promise<void> {
   const supabase = await createClient();
   await supabase.auth.signOut();
+  // The next person on this browser shouldn't start with this user's accent.
+  (await cookies()).delete(ACCENT_COOKIE);
   redirect("/sign-in");
 }

@@ -2,7 +2,16 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useOptimistic, useState, useTransition } from "react";
-import { DAILY_BONUS_XP, EVOLUTION_NAMES, evolutionStage, levelFromTotalXp, workKind, type DailyBonusCode } from "@/engine";
+import {
+  DAILY_BONUS_XP,
+  EVOLUTION_NAMES,
+  evolutionStage,
+  levelFromTotalXp,
+  unlocksBetween,
+  variantLabel,
+  workKind,
+  type DailyBonusCode,
+} from "@/engine";
 import { createMission, setMissionDone } from "@/app/actions/missions";
 import { signOut } from "@/app/sign-in/actions";
 import { CompanionEgg } from "@/components/Companion";
@@ -34,6 +43,7 @@ export function DayView({
   unfinished,
   punchCard,
   setupStep,
+  newUnlocks,
 }: {
   day: MissionDay;
   dayLabel: string;
@@ -50,6 +60,8 @@ export function DayView({
   punchCard: PunchCardData | null;
   /** The morning setup step to show instead of the normal page; today only, until the check-in. */
   setupStep: SetupStep | null;
+  /** Unlocks not seen in Settings yet: a dot on the Settings link (§11.3). */
+  newUnlocks: boolean;
 }) {
   // Checkbox taps update instantly; the server result replaces this on refresh.
   const [optimistic, setOptimisticDone] = useOptimistic(missions, (state, change: { id: string; done: boolean }) =>
@@ -71,12 +83,16 @@ export function DayView({
 
   // Celebrate level-ups: compare with the level from the previous render.
   const [prevLevel, setPrevLevel] = useState(level.level);
-  const [celebration, setCelebration] = useState<{ level: number; evolved: boolean } | null>(null);
+  const [celebration, setCelebration] = useState<{ level: number; evolved: boolean; unlocked: string[] } | null>(null);
   const dismissCelebration = useCallback(() => setCelebration(null), []);
   if (level.level !== prevLevel) {
     setPrevLevel(level.level);
     if (level.level > prevLevel) {
-      setCelebration({ level: level.level, evolved: evolutionStage(prevLevel) !== stage });
+      setCelebration({
+        level: level.level,
+        evolved: evolutionStage(prevLevel) !== stage,
+        unlocked: unlocksBetween(prevLevel, level.level).map(variantLabel),
+      });
     }
   }
 
@@ -90,8 +106,15 @@ export function DayView({
               <Link href="/recap" className="text-xs text-ink-muted underline-offset-4 hover:underline">
                 Recap
               </Link>
-              <Link href="/settings" className="text-xs text-ink-muted underline-offset-4 hover:underline">
+              <Link
+                href="/settings"
+                className="relative text-xs text-ink-muted underline-offset-4 hover:underline"
+                aria-label={newUnlocks ? "Settings, new looks unlocked" : undefined}
+              >
                 Settings
+                {newUnlocks && (
+                  <span data-testid="unlock-dot" className="absolute -top-0.5 -right-2 size-2 rounded-full bg-accent" aria-hidden />
+                )}
               </Link>
               <form action={signOut}>
                 <button type="submit" className="text-xs text-ink-muted underline-offset-4 hover:underline">
@@ -139,6 +162,7 @@ export function DayView({
         <LevelUpToast
           level={celebration.level}
           evolvedTo={celebration.evolved ? EVOLUTION_NAMES[stage] : null}
+          unlocked={celebration.unlocked}
           onDone={dismissCelebration}
         />
       )}
@@ -310,7 +334,18 @@ function XpStat({ label, value }: { label: string; value: number }) {
   );
 }
 
-function LevelUpToast({ level, evolvedTo, onDone }: { level: number; evolvedTo: string | null; onDone: () => void }) {
+function LevelUpToast({
+  level,
+  evolvedTo,
+  unlocked,
+  onDone,
+}: {
+  level: number;
+  evolvedTo: string | null;
+  /** "Sage accent", … newly unlocked by this level-up (§11.3). */
+  unlocked: string[];
+  onDone: () => void;
+}) {
   useEffect(() => {
     const t = setTimeout(onDone, 6000);
     return () => clearTimeout(t);
@@ -326,6 +361,14 @@ function LevelUpToast({ level, evolvedTo, onDone }: { level: number; evolvedTo: 
         <p className="text-sm text-ink-muted">
           {evolvedTo ? `Your companion evolved into a ${evolvedTo}.` : "Your companion is growing with you."}
         </p>
+        {unlocked.length > 0 && (
+          <p className="mt-1 text-sm">
+            Unlocked: {unlocked.join(", ")} ·{" "}
+            <Link href="/settings" className="font-medium text-accent underline-offset-4 hover:underline">
+              Choose in Settings
+            </Link>
+          </p>
+        )}
       </div>
       <button type="button" onClick={onDone} className="rounded-card px-2 py-1 text-sm text-ink-muted hover:bg-surface-2" aria-label="Dismiss">
         ✕

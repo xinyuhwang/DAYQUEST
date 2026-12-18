@@ -497,6 +497,8 @@ type CompanionExpression =
 
 **Artist brief requirement** ✅: the creature must read clearly on a **light minimal** background (theme C, first), a **dark neon** background (theme A) and a **warm pastel** background (theme B). Use a clear outline, a balanced palette, and colors the app can change per theme through Rive inputs. Test early sketches on all three.
 
+**Until the art arrives** ✅: a simple original dragon drawn in code (SVG and CSS animation) stands in. It takes the same `expression`, `stage` and accessory inputs as the Rive file, so the `.riv` later replaces one component.
+
 **Schedule risk:** art and rigging can take more than a month. Start concept work **during Phase 1** so Phase 2 isn't blocked.
 
 ---
@@ -573,6 +575,15 @@ Rules:
 
 - Accessibility settings, such as larger text, reduced motion or a high-contrast option, are **never locked**.
 - Unlocks come from the XP total, so a reversed XP transaction that drops your level does not remove variants you've already unlocked.
+
+**As built (Phase 2, step 1: accents and timer skins)** ✅
+
+- **Recording unlocks:** the server writes a `user_unlocks` row (`accent:sage`, `timer:flip`, …) when the level first reaches a variant: after any XP award, and on page loads as a catch-up. Rows are never removed. Catalog and rules: `src/engine/unlocks.ts`.
+- **Choosing:** Settings → **Appearance**, with accent swatches and timer previews. Locked items are greyed out with "🔒 Level N". Choosing saves immediately. The server checks the unlock, and `profiles.theme_variants` is server-only (no direct writes).
+- **Accents:** Indigo `#4f46e5` (default), Sage `#4a7560`, Ocean `#0b6a94`, Rose `#be2f62`, Amber `#a85208`. Each replaces `--accent` and `--accent-soft` through `<html data-accent>`, and each passes the contrast check. The choice is mirrored in a `dq-accent` cookie that a script in `<head>` reads, so the page paints in the right color without making every page wait on the database. Signing out clears it.
+- **Timer skins:** Ring (default), Minimal bar, Flip clock, Hourglass. They are used for both focus and break countdowns, and each still exposes a readable `timer` for screen readers.
+- **Finding out:** the level-up toast adds "Unlocked: Sage accent · Choose in Settings". A dot on the Today header's Settings link stays until Settings is opened (`profiles.unlocks_seen_at`). Items new since the last visit are tagged **New** for that visit.
+- **Next:** sound packs (Café, Forest, Lo-fi) will be **generated in the browser** like the current sounds, with no audio files. Backgrounds come after that. Seasonal backgrounds wait for an events system.
 
 ---
 

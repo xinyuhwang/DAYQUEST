@@ -6,7 +6,7 @@ End-to-end checks that drive the real app in Chrome, against the **local** stack
 pnpm db:start          # local Supabase (Docker)
 pnpm dev               # the app, default http://localhost:3000
 pnpm test:e2e          # all suites
-pnpm test:e2e focus    # one suite (auth, setup, missions, xp, checkin, focus, wrapup, settings, punchcard, recap)
+pnpm test:e2e focus    # one suite (auth, setup, missions, xp, checkin, focus, wrapup, settings, appearance, punchcard, recap)
 ```
 
 | Variable | Default | Purpose |
@@ -22,7 +22,8 @@ How it works:
 - Each suite signs up throwaway users (`e2e-<suite>+…@example.test`), reads codes from Mailpit, and deletes those users when it finishes, pass or fail.
 - Checks read the database with `psql` inside the local container. Some suites also *write* to it to set up state:
   - moving a focus session's start back to simulate elapsed time;
-  - changing the test user's time zone to reach 8 PM.
+  - changing the test user's time zone to reach 8 PM;
+  - adding ledger adjustments to reach a level (the `appearance` suite).
   - saving today's check-in at sign-in, because the morning setup is required. Only the `auth`, `setup` and `checkin` suites go through the setup in the browser.
 - Screenshots go to `tests/e2e/screenshots/` (git-ignored).
 - The exit code is non-zero if any check fails. The runner checks first that the app, Mailpit and the database are reachable.

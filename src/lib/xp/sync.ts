@@ -18,6 +18,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import type { Database } from "@/lib/supabase/database.types";
 import type { DayContext } from "@/lib/missions/server";
 import { endedSessionsOn } from "@/lib/focus/server";
+import { syncUnlocks } from "@/lib/unlocks/server";
 
 type XpSource = Database["public"]["Enums"]["xp_source"];
 
@@ -48,6 +49,11 @@ async function append(ctx: DayContext, sourceType: XpSource, sourceId: string, c
   // 23505: a concurrent request (e.g. a double click) already wrote it. That's the
   // unique key doing its job, and the ledger is correct either way.
   if (error && error.code !== "23505") throw new Error(`XP ledger write failed: ${error.message}`);
+  // A higher level may unlock variants (§11.3). Unlocks are cosmetic, so a
+  // failure here mustn't fail the XP write; the next page load catches up.
+  if (changes.some((c) => c.amount > 0)) {
+    await syncUnlocks(ctx).catch((e) => console.error(`Unlock sync failed: ${e instanceof Error ? e.message : e}`));
+  }
 }
 
 async function ledgerFor(ctx: DayContext, sourceType: XpSource, sourceId: string) {

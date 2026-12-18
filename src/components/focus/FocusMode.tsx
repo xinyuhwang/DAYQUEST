@@ -9,6 +9,7 @@ import {
   FOCUS_MIN_SESSION_MIN,
   focusedMs,
   remainingMs,
+  type TimerSkinId,
 } from "@/engine";
 import {
   completeFocusMission,
@@ -22,6 +23,7 @@ import {
 import { CompanionEgg } from "@/components/Companion";
 import { Card } from "@/components/ui";
 import { AMBIENT_LABEL, chime, notify, useAmbient, type Ambient } from "./sound";
+import { formatClock, TimerFace } from "./TimerFace";
 import { useClock } from "./useClock";
 
 type Phase =
@@ -37,11 +39,14 @@ export function FocusMode({
   taskTitle,
   serverNow,
   completedToday,
+  timerSkin,
 }: {
   session: FocusClockState;
   taskTitle: string;
   serverNow: number;
   completedToday: number;
+  /** The countdown's look (§11.3). */
+  timerSkin: TimerSkinId;
 }) {
   const [clock, setClock] = useState(session);
   // Correction applied to the device clock when the server says it's off.
@@ -150,12 +155,13 @@ export function FocusMode({
 
         {inSession && (
           <>
-            <Ring progress={1 - left / total} paused={paused}>
-              <span className="text-5xl font-semibold tabular-nums" role="timer" aria-live="off">
-                {formatClock(left)}
-              </span>
-              <span className="text-sm text-ink-muted">{paused ? "Paused" : `of ${clock.plannedMinutes} min`}</span>
-            </Ring>
+            <TimerFace
+              skin={timerSkin}
+              progress={1 - left / total}
+              left={left}
+              paused={paused}
+              caption={paused ? "Paused" : `of ${clock.plannedMinutes} min`}
+            />
 
             {phase.kind === "confirm" ? (
               <div className="flex w-full flex-col gap-3 rounded-card bg-surface-2 p-4 text-sm">
@@ -229,12 +235,13 @@ export function FocusMode({
 
         {phase.kind === "break" && view === "break" && (
           <>
-            <Ring progress={1 - breakLeft / (phase.minutes * 60_000)} tone="xp">
-              <span className="text-5xl font-semibold tabular-nums" role="timer">
-                {formatClock(breakLeft)}
-              </span>
-              <span className="text-sm text-ink-muted">break</span>
-            </Ring>
+            <TimerFace
+              skin={timerSkin}
+              progress={1 - breakLeft / (phase.minutes * 60_000)}
+              left={breakLeft}
+              tone="xp"
+              caption="break"
+            />
             <p className="text-sm text-ink-muted">Stand up, stretch, get some water. The timer will chime when it&apos;s time.</p>
             <button
               type="button"
@@ -355,43 +362,6 @@ function Result({
   );
 }
 
-function Ring({
-  progress,
-  paused = false,
-  tone = "accent",
-  children,
-}: {
-  progress: number;
-  paused?: boolean;
-  tone?: "accent" | "xp";
-  children: React.ReactNode;
-}) {
-  const r = 88;
-  const c = 2 * Math.PI * r;
-  const p = Math.min(1, Math.max(0, progress));
-  return (
-    <div className="relative grid size-56 place-items-center">
-      <svg viewBox="0 0 200 200" className="absolute inset-0 -rotate-90" aria-hidden>
-        <circle cx="100" cy="100" r={r} fill="none" stroke="var(--surface-2)" strokeWidth="10" />
-        <circle
-          cx="100"
-          cy="100"
-          r={r}
-          fill="none"
-          stroke={tone === "xp" ? "var(--xp)" : "var(--accent)"}
-          strokeWidth="10"
-          strokeLinecap="round"
-          strokeDasharray={c}
-          strokeDashoffset={c * (1 - p)}
-          opacity={paused ? 0.4 : 1}
-          className="transition-[stroke-dashoffset] duration-300"
-        />
-      </svg>
-      <div className="relative flex flex-col items-center gap-1">{children}</div>
-    </div>
-  );
-}
-
 function AmbientPicker({ value, onChange }: { value: Ambient; onChange: (v: Ambient) => void }) {
   return (
     <fieldset className="flex flex-col items-center gap-2">
@@ -436,11 +406,4 @@ function NotifyToggle() {
       Notify me when time&apos;s up
     </button>
   );
-}
-
-function formatClock(ms: number) {
-  const total = Math.ceil(ms / 1000);
-  const m = Math.floor(total / 60);
-  const s = total % 60;
-  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }

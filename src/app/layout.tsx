@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
+import { Suspense } from "react";
+import { AccentSync } from "@/components/AccentSync";
+import { ACCENT_BOOT_SCRIPT } from "@/lib/appearance";
 import "./globals.css";
 
 const inter = Inter({
@@ -14,9 +17,19 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    // v1 ships only the Minimal theme; later the server sets this from the user's choice (§11.2).
-    <html lang="en" data-theme="minimal" className={`${inter.variable} h-full antialiased`}>
-      <body className="flex min-h-full flex-col font-sans">{children}</body>
+    // v1 ships only the Minimal theme. The accent variant (§11.3) is set from a
+    // cookie before first paint, so the shell stays prerendered; the script
+    // changes <html>, hence suppressHydrationWarning.
+    <html lang="en" data-theme="minimal" className={`${inter.variable} h-full antialiased`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: ACCENT_BOOT_SCRIPT }} />
+      </head>
+      <body className="flex min-h-full flex-col font-sans">
+        {children}
+        <Suspense fallback={null}>
+          <AccentSync />
+        </Suspense>
+      </body>
     </html>
   );
 }

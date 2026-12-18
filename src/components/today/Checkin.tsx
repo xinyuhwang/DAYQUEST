@@ -202,13 +202,13 @@ export function CapacityCard({
           <button
             type="button"
             onClick={() => setOpen(true)}
-            className="rounded-card px-3 py-1.5 text-sm font-medium text-accent hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent"
+            className="rounded-card px-3 py-1.5 text-sm font-medium text-accent-ink hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent-ink"
           >
             Re-check in
           </button>
           <Link
             href="/?step=suggest"
-            className="rounded-card px-3 py-1.5 text-sm font-medium text-accent hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent"
+            className="rounded-card px-3 py-1.5 text-sm font-medium text-accent-ink hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent-ink"
           >
             Your plan
           </Link>
@@ -282,8 +282,8 @@ export function CheckinForm({
                 type="button"
                 aria-pressed={selected}
                 onClick={() => setMood(selected ? null : m)}
-                className={`flex items-center gap-1.5 rounded-chip border px-3 py-1.5 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent ${
-                  selected ? "border-accent bg-accent-soft font-medium text-accent" : "border-line bg-surface text-ink-muted hover:bg-canvas"
+                className={`flex items-center gap-1.5 rounded-chip border px-3 py-1.5 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent-ink ${
+                  selected ? "border-accent bg-accent-soft font-medium text-accent-ink" : "border-line bg-surface text-ink-muted hover:bg-canvas"
                 }`}
               >
                 <span aria-hidden>{MOOD_EMOJI[m]}</span>
@@ -349,7 +349,7 @@ export function CheckinForm({
         <button
           type="submit"
           disabled={pending}
-          className="rounded-card bg-accent px-4 py-2 font-medium text-on-accent transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60"
+          className="rounded-card bg-accent px-4 py-2 font-medium text-on-accent transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-ink disabled:opacity-60"
         >
           {pending ? "Saving…" : previous ? "Update my plan" : "Check in"}
         </button>
@@ -388,8 +388,8 @@ function RatingPicker({
               type="button"
               aria-pressed={selected}
               onClick={() => onChange(r)}
-              className={`flex flex-col items-center gap-1.5 rounded-card border px-1 py-2.5 text-[11px] leading-tight transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent sm:text-xs ${
-                selected ? "border-accent bg-accent-soft font-medium text-accent" : "border-line bg-surface text-ink-muted hover:bg-canvas"
+              className={`flex flex-col items-center gap-1.5 rounded-card border px-1 py-2.5 text-[11px] leading-tight transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent-ink sm:text-xs ${
+                selected ? "border-accent bg-accent-soft font-medium text-accent-ink" : "border-line bg-surface text-ink-muted hover:bg-canvas"
               }`}
             >
               {icon(r)}

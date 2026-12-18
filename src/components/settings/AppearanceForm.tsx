@@ -20,7 +20,7 @@ export function AppearanceForm({
   level,
 }: {
   appearance: Appearance;
-  /** Unlock codes the user has, e.g. "accent:sage" (defaults are always available). */
+  /** Unlock codes the user has, e.g. "accent:sunlight" (defaults are always available). */
   unlocked: string[];
   /** Unlocks not seen in Settings before this visit. */
   fresh: string[];
@@ -145,7 +145,7 @@ function Choice({
 }) {
   return (
     <label
-      className={`relative flex flex-col items-center gap-2 rounded-card border p-3 text-center text-sm transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent ${
+      className={`relative flex flex-col items-center gap-2 rounded-card border p-3 text-center text-sm transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent-ink ${
         checked ? "border-accent bg-accent-soft" : "border-line bg-surface"
       } ${open ? "cursor-pointer hover:border-accent" : "cursor-not-allowed"}`}
     >

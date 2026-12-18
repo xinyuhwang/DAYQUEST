@@ -10,7 +10,7 @@ export type VariantKind = "accent" | "timer";
 /** `color` is the Minimal theme's --accent for the swatch; globals.css must match (contrast test checks). */
 export const ACCENTS = [
   { id: "indigo", name: "Indigo", level: 1, color: "#4f46e5" },
-  { id: "sage", name: "Sage", level: 3, color: "#4a7560" },
+  { id: "sunlight", name: "Sunlight", level: 3, color: "#e8c869" },
   { id: "ocean", name: "Ocean", level: 6, color: "#0b6a94" },
   { id: "rose", name: "Rose", level: 9, color: "#be2f62" },
   { id: "amber", name: "Amber", level: 12, color: "#a85208" },
@@ -38,7 +38,7 @@ export const VARIANTS: readonly Variant[] = [
   ...TIMER_SKINS.map((v) => ({ kind: "timer" as const, ...v })),
 ];
 
-/** The code stored in `user_unlocks.unlock_code`, e.g. "accent:sage". */
+/** The code stored in `user_unlocks.unlock_code`, e.g. "accent:sunlight". */
 export const unlockCode = (v: Pick<Variant, "kind" | "id">) => `${v.kind}:${v.id}`;
 
 export function findVariant(kind: string, id: string): Variant | undefined {
@@ -57,7 +57,7 @@ export function unlocksBetween(from: number, to: number): Variant[] {
   return VARIANTS.filter((v) => !isDefaultVariant(v) && v.level > from && v.level <= to);
 }
 
-/** "Sage accent", "Flip clock timer". */
+/** "Sunlight accent", "Flip clock timer". */
 export function variantLabel(v: Variant): string {
   return `${v.name} ${v.kind === "accent" ? "accent" : "timer"}`;
 }

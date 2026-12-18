@@ -16,7 +16,7 @@ export default function SettingsPage() {
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-4 px-4 py-6 sm:gap-5 sm:py-10">
       <div className="flex items-center justify-between gap-2">
         <h1 className="text-2xl font-semibold sm:text-3xl">Settings</h1>
-        <Link href="/" className="rounded-card px-3 py-2 text-sm font-medium text-accent hover:bg-accent-soft">
+        <Link href="/" className="rounded-card px-3 py-2 text-sm font-medium text-accent-ink hover:bg-accent-soft">
           ← Back to today
         </Link>
       </div>

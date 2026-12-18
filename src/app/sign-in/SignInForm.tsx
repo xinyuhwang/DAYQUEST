@@ -95,7 +95,7 @@ export function SignInForm() {
           <button
             type="submit"
             disabled={sending}
-            className="font-medium text-accent underline-offset-4 hover:underline disabled:opacity-60"
+            className="font-medium text-accent-ink underline-offset-4 hover:underline disabled:opacity-60"
           >
             {sending ? "Sending…" : "Send a new code"}
           </button>
@@ -106,14 +106,14 @@ export function SignInForm() {
 }
 
 const inputClass =
-  "w-full rounded-card border border-line bg-surface px-3.5 py-2.5 text-base text-ink placeholder:text-ink-muted/70 focus:border-accent focus:outline-2 focus:outline-offset-1 focus:outline-accent aria-[invalid=true]:border-warn";
+  "w-full rounded-card border border-line bg-surface px-3.5 py-2.5 text-base text-ink placeholder:text-ink-muted/70 focus:border-accent focus:outline-2 focus:outline-offset-1 focus:outline-accent-ink aria-[invalid=true]:border-warn";
 
 function SubmitButton({ pending, children }: { pending: boolean; children: React.ReactNode }) {
   return (
     <button
       type="submit"
       disabled={pending}
-      className="rounded-card bg-accent px-4 py-2.5 font-medium text-on-accent transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60"
+      className="rounded-card bg-accent px-4 py-2.5 font-medium text-on-accent transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-ink disabled:opacity-60"
     >
       {children}
     </button>

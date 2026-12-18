@@ -102,7 +102,7 @@ export function DayView({
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
             <div className="flex items-center gap-3">
-              <p className="text-sm font-semibold tracking-wide text-accent">DAYQUEST</p>
+              <p className="text-sm font-semibold tracking-wide text-accent-ink">DAYQUEST</p>
               <Link href="/recap" className="text-xs text-ink-muted underline-offset-4 hover:underline">
                 Recap
               </Link>
@@ -183,10 +183,10 @@ export function DayView({
               className="flex items-center justify-between gap-3 rounded-card border border-accent bg-accent-soft px-5 py-3 text-sm shadow-card hover:opacity-90"
             >
               <span className="min-w-0">
-                <span className="font-medium text-accent">Focus session running</span>
+                <span className="font-medium text-accent-ink">Focus session running</span>
                 <span className="block truncate text-ink-muted">{focusSession.taskTitle}</span>
               </span>
-              <span className="shrink-0 font-medium text-accent">Return to focus →</span>
+              <span className="shrink-0 font-medium text-accent-ink">Return to focus →</span>
             </Link>
           )}
 
@@ -244,7 +244,7 @@ export function DayView({
               <button
                 type="button"
                 onClick={() => setAdding(true)}
-                className="mt-2 self-start rounded-card px-3 py-2 text-sm font-medium text-accent hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent"
+                className="mt-2 self-start rounded-card px-3 py-2 text-sm font-medium text-accent-ink hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent-ink"
               >
                 + Add a mission
               </button>
@@ -268,8 +268,8 @@ function DayTab({ href, active, children }: { href: string; active: boolean; chi
     <Link
       href={href}
       aria-current={active ? "page" : undefined}
-      className={`rounded-[10px] px-4 py-1.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-accent ${
-        active ? "bg-accent-soft text-accent" : "text-ink-muted hover:bg-canvas hover:text-ink"
+      className={`rounded-[10px] px-4 py-1.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-accent-ink ${
+        active ? "bg-accent-soft text-accent-ink" : "text-ink-muted hover:bg-canvas hover:text-ink"
       }`}
     >
       {children}
@@ -342,7 +342,7 @@ function LevelUpToast({
 }: {
   level: number;
   evolvedTo: string | null;
-  /** "Sage accent", … newly unlocked by this level-up (§11.3). */
+  /** "Sunlight accent", … newly unlocked by this level-up (§11.3). */
   unlocked: string[];
   onDone: () => void;
 }) {
@@ -364,7 +364,7 @@ function LevelUpToast({
         {unlocked.length > 0 && (
           <p className="mt-1 text-sm">
             Unlocked: {unlocked.join(", ")} ·{" "}
-            <Link href="/settings" className="font-medium text-accent underline-offset-4 hover:underline">
+            <Link href="/settings" className="font-medium text-accent-ink underline-offset-4 hover:underline">
               Choose in Settings
             </Link>
           </p>

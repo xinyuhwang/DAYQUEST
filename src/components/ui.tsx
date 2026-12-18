@@ -25,7 +25,7 @@ type Tone = "neutral" | "accent" | "xp" | "warn";
 
 const TONE: Record<Tone, string> = {
   neutral: "bg-surface-2 text-ink-muted",
-  accent: "bg-accent-soft text-accent",
+  accent: "bg-accent-soft text-accent-ink",
   xp: "bg-xp-soft text-xp",
   warn: "bg-warn-soft text-warn",
 };

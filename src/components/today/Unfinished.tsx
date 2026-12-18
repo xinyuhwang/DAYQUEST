@@ -29,7 +29,7 @@ export function UnfinishedCard({ missions, todayMinutes }: { missions: Unfinishe
           <button
             type="button"
             onClick={() => setOpen(true)}
-            className="rounded-card bg-accent px-4 py-2 font-medium text-on-accent transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            className="rounded-card bg-accent px-4 py-2 font-medium text-on-accent transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-ink"
           >
             Review
           </button>
@@ -145,7 +145,7 @@ export function UnfinishedList({
           type="button"
           disabled={busy || chosen.length === 0}
           onClick={bring}
-          className="rounded-card bg-accent px-4 py-2 font-medium text-on-accent transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60"
+          className="rounded-card bg-accent px-4 py-2 font-medium text-on-accent transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-ink disabled:opacity-60"
         >
           {busy ? "Saving…" : `Bring ${chosen.length} into today`}
         </button>

@@ -96,7 +96,7 @@ export function DaySettingsForm({
         <button
           type="submit"
           disabled={pending || locked || !changed}
-          className="self-start rounded-card bg-accent px-4 py-2 font-medium text-on-accent transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60"
+          className="self-start rounded-card bg-accent px-4 py-2 font-medium text-on-accent transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-ink disabled:opacity-60"
         >
           {pending ? "Saving…" : "Save"}
         </button>

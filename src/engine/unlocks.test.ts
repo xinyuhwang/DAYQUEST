@@ -16,7 +16,7 @@ describe("unlock catalog (§11.3)", () => {
 describe("unlocksUpTo", () => {
   it("returns nothing at level 1 and leaves out defaults", () => {
     expect(unlocksUpTo(1)).toEqual([]);
-    expect(unlocksUpTo(4).map(unlockCode)).toEqual(["accent:sage", "timer:bar"]);
+    expect(unlocksUpTo(4).map(unlockCode)).toEqual(["accent:sunlight", "timer:bar"]);
   });
 
   it("returns everything from level 13 on", () => {
@@ -27,13 +27,13 @@ describe("unlocksUpTo", () => {
 
 describe("unlocksBetween", () => {
   it("returns what a level-up newly reaches", () => {
-    expect(unlocksBetween(2, 3).map(variantLabel)).toEqual(["Sage accent"]);
+    expect(unlocksBetween(2, 3).map(variantLabel)).toEqual(["Sunlight accent"]);
     expect(unlocksBetween(3, 4).map(variantLabel)).toEqual(["Minimal bar timer"]);
     expect(unlocksBetween(4, 5)).toEqual([]);
   });
 
   it("covers a jump over several levels", () => {
-    expect(unlocksBetween(1, 8).map(unlockCode)).toEqual(["accent:sage", "accent:ocean", "timer:bar", "timer:flip"]);
+    expect(unlocksBetween(1, 8).map(unlockCode)).toEqual(["accent:sunlight", "accent:ocean", "timer:bar", "timer:flip"]);
   });
 
   it("returns nothing when the level goes down", () => {

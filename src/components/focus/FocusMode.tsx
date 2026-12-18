@@ -145,7 +145,7 @@ export function FocusMode({
           <Link href="/" className="rounded-card px-2 py-1 text-ink-muted hover:bg-surface-2 hover:text-ink">
             ← Today
           </Link>
-          <span className="text-xs font-semibold tracking-wide text-accent">FOCUS MODE</span>
+          <span className="text-xs font-semibold tracking-wide text-accent-ink">FOCUS MODE</span>
         </div>
 
         <div className="flex flex-col gap-1">
@@ -194,7 +194,7 @@ export function FocusMode({
                   type="button"
                   disabled={busy}
                   onClick={togglePause}
-                  className="min-w-28 rounded-card bg-accent px-5 py-2.5 font-medium text-on-accent transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60"
+                  className="min-w-28 rounded-card bg-accent px-5 py-2.5 font-medium text-on-accent transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-ink disabled:opacity-60"
                 >
                   {paused ? "Resume" : "Pause"}
                 </button>
@@ -202,7 +202,7 @@ export function FocusMode({
                   type="button"
                   disabled={busy}
                   onClick={() => setPhase({ kind: "confirm" })}
-                  className="rounded-card border border-line px-4 py-2.5 text-ink-muted hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-60"
+                  className="rounded-card border border-line px-4 py-2.5 text-ink-muted hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent-ink disabled:opacity-60"
                 >
                   End early
                 </button>
@@ -349,7 +349,7 @@ function Result({
             type="button"
             disabled={busy}
             onClick={onAgain}
-            className="rounded-card px-4 py-2 text-sm text-accent hover:bg-accent-soft disabled:opacity-60"
+            className="rounded-card px-4 py-2 text-sm text-accent-ink hover:bg-accent-soft disabled:opacity-60"
           >
             Start another {plannedMinutes} min now
           </button>
@@ -373,8 +373,8 @@ function AmbientPicker({ value, onChange }: { value: Ambient; onChange: (v: Ambi
             type="button"
             aria-pressed={value === k}
             onClick={() => onChange(k)}
-            className={`rounded-chip border px-3 py-1 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-accent ${
-              value === k ? "border-accent bg-accent-soft font-medium text-accent" : "border-line text-ink-muted hover:bg-canvas"
+            className={`rounded-chip border px-3 py-1 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-accent-ink ${
+              value === k ? "border-accent bg-accent-soft font-medium text-accent-ink" : "border-line text-ink-muted hover:bg-canvas"
             }`}
           >
             {AMBIENT_LABEL[k]}

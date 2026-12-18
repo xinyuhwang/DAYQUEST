@@ -538,12 +538,14 @@ References for the later Mission Control theme (external, inspiration only):
 :root[data-theme="minimal"] {
   --bg: #fafafa;  --surface: #ffffff;  --surface-2: #f3f3f5;
   --text: #1a1a1a;  --text-muted: #6b6b76;  --border: #e6e6ea;
-  --accent: #5b5bd6;  --xp: #2f8f5b;  --warn: #c98a2b;
+  --accent: #5b5bd6;  --accent-ink: #5b5bd6;  --xp: #2f8f5b;  --warn: #c98a2b;
   --glow: none;  --radius: 14px;
   --font-body: "Inter";  --font-display: "Inter";
 }
 /* Later: [data-theme="mission"], [data-theme="cozy"] supply the same names. */
 ```
+
+`--accent` is for fills (buttons, rings, borders) and `--accent-ink` is for accent-colored text and focus outlines (`text-accent-ink`). They're the same color unless the accent is too light to read as text (§11.3).
 
 A **theme** is a bundle of:
 
@@ -565,7 +567,7 @@ Base themes are free choices. **Variants inside a theme** are level rewards:
 
 | Variant type | Examples (Minimal) | Unlock |
 | --- | --- | --- |
-| Accent colors | Indigo (default), Sage, Ocean, Rose, Amber | Levels 3, 6, 9, 12 |
+| Accent colors | Indigo (default), Sunlight, Ocean, Rose, Amber | Levels 3, 6, 9, 12 |
 | Timer skins | Ring (default), Minimal bar, Flip clock, Hourglass | Levels 4, 8, 13 |
 | Ambient sound packs | Rain (default), Café, Forest, Lo-fi | Levels 7, 11, 16 |
 | Backgrounds | Plain (default), Paper, Soft gradient, Seasonal | Levels 10, 14, 18, seasonal events |
@@ -578,11 +580,14 @@ Rules:
 
 **As built (Phase 2, step 1: accents and timer skins)** ✅
 
-- **Recording unlocks:** the server writes a `user_unlocks` row (`accent:sage`, `timer:flip`, …) when the level first reaches a variant: after any XP award, and on page loads as a catch-up. Rows are never removed. Catalog and rules: `src/engine/unlocks.ts`.
+- **Recording unlocks:** the server writes a `user_unlocks` row (`accent:sunlight`, `timer:flip`, …) when the level first reaches a variant: after any XP award, and on page loads as a catch-up. Rows are never removed. Catalog and rules: `src/engine/unlocks.ts`.
 - **Choosing:** Settings → **Appearance**, with accent swatches and timer previews. Locked items are greyed out with "🔒 Level N". Choosing saves immediately. The server checks the unlock, and `profiles.theme_variants` is server-only (no direct writes).
-- **Accents:** Indigo `#4f46e5` (default), Sage `#4a7560`, Ocean `#0b6a94`, Rose `#be2f62`, Amber `#a85208`. Each replaces `--accent` and `--accent-soft` through `<html data-accent>`, and each passes the contrast check. The choice is mirrored in a `dq-accent` cookie that a script in `<head>` reads, so the page paints in the right color without making every page wait on the database. Signing out clears it.
+- **Accents:** Indigo `#4f46e5` (default), Sunlight `#e8c869`, Ocean `#0b6a94`, Rose `#be2f62`, Amber `#a85208`. Each replaces the accent tokens through `<html data-accent>`, and each passes the contrast check.
+  - No green accent: missions, XP and light work already use green, so a green accent would blur them (Sage was replaced by Sunlight).
+  - **Sunlight is two-tone.** `#e8c869` is too light for white labels or for text. Fills (buttons, the ring, bars, selected borders) use `#e8c869` with dark labels (`--on-accent: #1a1a1f`). Accent-colored text and focus outlines use a deeper gold, `--accent-ink: #866514`.
+- **Applying it:** the choice is mirrored in a `dq-accent` cookie that a script in `<head>` reads, so the page paints in the right color without making every page wait on the database. Signing out clears it.
 - **Timer skins:** Ring (default), Minimal bar, Flip clock, Hourglass. They are used for both focus and break countdowns, and each still exposes a readable `timer` for screen readers.
-- **Finding out:** the level-up toast adds "Unlocked: Sage accent · Choose in Settings". A dot on the Today header's Settings link stays until Settings is opened (`profiles.unlocks_seen_at`). Items new since the last visit are tagged **New** for that visit.
+- **Finding out:** the level-up toast adds "Unlocked: Sunlight accent · Choose in Settings". A dot on the Today header's Settings link stays until Settings is opened (`profiles.unlocks_seen_at`). Items new since the last visit are tagged **New** for that visit.
 - **Next:** sound packs (Café, Forest, Lo-fi) will be **generated in the browser** like the current sounds, with no audio files. Backgrounds come after that. Seasonal backgrounds wait for an events system.
 
 ---

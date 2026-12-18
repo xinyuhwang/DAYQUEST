@@ -57,7 +57,7 @@ export function WrapUpCard({ wrapUp }: { wrapUp: WrapUp }) {
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="self-start rounded-card bg-accent px-4 py-2 font-medium text-on-accent transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className="self-start rounded-card bg-accent px-4 py-2 font-medium text-on-accent transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-ink"
         >
           Wrap up the day
         </button>
@@ -158,7 +158,7 @@ function WrapUpForm({ wrapUp, onCancel }: { wrapUp: WrapUp; onCancel: () => void
         <button
           type="submit"
           disabled={pending}
-          className="rounded-card bg-accent px-4 py-2 font-medium text-on-accent transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60"
+          className="rounded-card bg-accent px-4 py-2 font-medium text-on-accent transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-ink disabled:opacity-60"
         >
           {pending ? "Saving…" : `Finish the day · +${BONUS} XP`}
         </button>

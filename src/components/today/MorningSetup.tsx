@@ -15,7 +15,7 @@ import { MissionItem } from "./MissionItem";
 import { UnfinishedList } from "./Unfinished";
 
 const PRIMARY =
-  "rounded-card bg-accent px-4 py-2 font-medium text-on-accent transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60";
+  "rounded-card bg-accent px-4 py-2 font-medium text-on-accent transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-ink disabled:opacity-60";
 const QUIET = "rounded-card px-3 py-2 text-sm text-ink-muted hover:bg-surface-2";
 
 /**
@@ -103,7 +103,7 @@ function Steps({ current, reviewSkipped }: { current: SetupStep; reviewSkipped: 
           <li
             key={s}
             aria-current={state === "current" ? "step" : undefined}
-            className={`flex items-center gap-1.5 ${state === "current" ? "font-semibold text-accent" : state === "done" ? "text-ink" : "text-ink-muted"}`}
+            className={`flex items-center gap-1.5 ${state === "current" ? "font-semibold text-accent-ink" : state === "done" ? "text-ink" : "text-ink-muted"}`}
           >
             <span
               className={`flex size-5 items-center justify-center rounded-full text-xs ${
@@ -315,7 +315,7 @@ function Suggestions({
                     disabled={busy}
                     onClick={() => run(() => moveMission(m.id, "tomorrow"), "Couldn't move the mission.")}
                     aria-label={`Move ${m.title} to tomorrow`}
-                    className="rounded-card px-2 py-1 text-xs font-medium text-accent hover:bg-accent-soft disabled:opacity-60"
+                    className="rounded-card px-2 py-1 text-xs font-medium text-accent-ink hover:bg-accent-soft disabled:opacity-60"
                   >
                     Tomorrow
                   </button>

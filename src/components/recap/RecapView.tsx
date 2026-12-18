@@ -40,7 +40,7 @@ export function RecapView({ page, today }: { page: RecapPage; today: string }) {
   return (
     <div className="flex flex-col gap-4 sm:gap-5">
       <nav className="flex items-center justify-between gap-2" aria-label="Months">
-        <Link href="/" className="rounded-card px-3 py-2 text-sm font-medium text-accent hover:bg-accent-soft">
+        <Link href="/" className="rounded-card px-3 py-2 text-sm font-medium text-accent-ink hover:bg-accent-soft">
           ← Back to today
         </Link>
         <div className="flex items-center gap-1">
@@ -88,7 +88,7 @@ export function RecapView({ page, today }: { page: RecapPage; today: string }) {
         </div>
         <Link
           href="/"
-          className="rounded-card bg-accent px-4 py-2 text-sm font-medium text-on-accent hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className="rounded-card bg-accent px-4 py-2 text-sm font-medium text-on-accent hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-ink"
         >
           {inProgress ? "Back to today" : "Start next chapter →"}
         </Link>

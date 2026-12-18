@@ -102,7 +102,7 @@ export function MissionForm({
           placeholder="What do you want to accomplish?"
           aria-invalid={Boolean(err.title)}
           aria-describedby={err.title ? `${uid}-title-err` : undefined}
-          className="w-full rounded-card border border-line bg-surface px-3.5 py-2.5 text-base placeholder:text-ink-muted/70 focus:border-accent focus:outline-2 focus:outline-offset-1 focus:outline-accent aria-[invalid=true]:border-warn"
+          className="w-full rounded-card border border-line bg-surface px-3.5 py-2.5 text-base placeholder:text-ink-muted/70 focus:border-accent focus:outline-2 focus:outline-offset-1 focus:outline-accent-ink aria-[invalid=true]:border-warn"
         />
         {err.title && <FieldError id={`${uid}-title-err`}>{err.title}</FieldError>}
       </div>
@@ -132,7 +132,7 @@ export function MissionForm({
             inputMode="numeric"
             value={Number.isFinite(draft.estimatedMinutes) ? draft.estimatedMinutes : ""}
             onChange={(e) => setDraft({ ...draft, estimatedMinutes: e.target.valueAsNumber })}
-            className="w-24 rounded-card border border-line bg-surface px-3 py-1.5 text-base focus:border-accent focus:outline-2 focus:outline-accent"
+            className="w-24 rounded-card border border-line bg-surface px-3 py-1.5 text-base focus:border-accent focus:outline-2 focus:outline-accent-ink"
           />
         </div>
       )}
@@ -159,7 +159,7 @@ export function MissionForm({
           id={`${uid}-cat`}
           value={draft.category}
           onChange={(e) => setDraft({ ...draft, category: e.target.value as Category })}
-          className="w-full rounded-card border border-line bg-surface px-3 py-2.5 text-base focus:border-accent focus:outline-2 focus:outline-accent sm:w-56"
+          className="w-full rounded-card border border-line bg-surface px-3 py-2.5 text-base focus:border-accent focus:outline-2 focus:outline-accent-ink sm:w-56"
         >
           {CATEGORIES.map((c) => (
             <option key={c} value={c}>
@@ -175,7 +175,7 @@ export function MissionForm({
         <button
           type="submit"
           disabled={pending}
-          className="rounded-card bg-accent px-4 py-2 font-medium text-on-accent transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60"
+          className="rounded-card bg-accent px-4 py-2 font-medium text-on-accent transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-ink disabled:opacity-60"
         >
           {pending ? "Saving…" : submitLabel}
         </button>
@@ -216,8 +216,8 @@ function Segmented({
               type="button"
               aria-pressed={selected}
               onClick={() => onChange(o.value)}
-              className={`rounded-chip border px-3 py-1 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent ${
-                selected ? "border-accent bg-accent-soft font-medium text-accent" : "border-line bg-surface text-ink-muted hover:bg-canvas"
+              className={`rounded-chip border px-3 py-1 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent-ink ${
+                selected ? "border-accent bg-accent-soft font-medium text-accent-ink" : "border-line bg-surface text-ink-muted hover:bg-canvas"
               }`}
             >
               {o.label}

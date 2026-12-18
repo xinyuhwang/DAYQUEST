@@ -12,7 +12,7 @@ export default function SignInPage() {
       <Card className="flex w-full max-w-sm flex-col gap-6">
         <div className="flex flex-col items-center gap-2 text-center">
           <CompanionEgg />
-          <p className="text-sm font-semibold tracking-wide text-accent">DAYQUEST</p>
+          <p className="text-sm font-semibold tracking-wide text-accent-ink">DAYQUEST</p>
           <h1 className="text-xl font-semibold">Sign in to start today&apos;s quest</h1>
         </div>
         {/* useSearchParams reads the request URL, so it renders at request time. */}

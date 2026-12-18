@@ -36,9 +36,9 @@ await suite("appearance", async (t) => {
   await page.getByRole("checkbox", { name: /Tidy notes/ }).click();
   const toast = page.getByRole("status").filter({ hasText: "Level 3!" });
   await toast.waitFor();
-  check("the level-up toast names the unlock", (await toast.innerText()).includes("Unlocked: Sage accent"), await toast.innerText());
+  check("the level-up toast names the unlock", (await toast.innerText()).includes("Unlocked: Sunlight accent"), await toast.innerText());
   check("the toast links to Settings", (await toast.getByRole("link", { name: "Choose in Settings" }).count()) === 1);
-  check("reaching level 3 records the Sage unlock", unlocks() === "accent:sage", unlocks());
+  check("reaching level 3 records the Sunlight unlock", unlocks() === "accent:sunlight", unlocks());
   await page.getByTestId("unlock-dot").waitFor();
   check("the Settings link gets a dot", (await dot()) === 1);
   await t.shot("1-toast");
@@ -46,26 +46,28 @@ await suite("appearance", async (t) => {
   await page.getByRole("link", { name: /^Settings/ }).first().click();
   await page.getByRole("heading", { name: "Settings" }).waitFor();
   await page.getByText("Accent color").waitFor();
-  const sageCard = page.locator("label").filter({ has: option("Sage") });
-  check("Sage is open and tagged New", (await option("Sage").isEnabled()) && (await sageCard.getByText("New").isVisible()));
+  const sunCard = page.locator("label").filter({ has: option("Sunlight") });
+  check("Sunlight is open and tagged New", (await option("Sunlight").isEnabled()) && (await sunCard.getByText("New").isVisible()));
   check("Ocean is locked with its level", (await option("Ocean").isDisabled()) && (await page.getByText("🔒 Level 6").isVisible()));
   check("Indigo and Ring are chosen by default", (await option("Indigo").isChecked()) && (await option("Ring").isChecked()));
   await t.shot("2-settings");
 
-  await sageCard.click();
-  await page.waitForFunction(() => document.documentElement.dataset.accent === "sage");
-  await page.waitForFunction(() => document.cookie.includes("dq-accent=sage"));
-  for (let i = 0; i < 20 && !variants().includes("sage"); i++) await page.waitForTimeout(250);
-  check("choosing Sage saves it and recolors the page", variants().includes('"accent": "sage"'), variants());
+  await sunCard.click();
+  await page.waitForFunction(() => document.documentElement.dataset.accent === "sunlight");
+  await page.waitForFunction(() => document.cookie.includes("dq-accent=sunlight"));
+  for (let i = 0; i < 20 && !variants().includes("sunlight"); i++) await page.waitForTimeout(250);
+  check("choosing Sunlight saves it and recolors the page", variants().includes('"accent": "sunlight"'), variants());
   const accentColor = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--accent").trim());
-  check("the accent token changes", accentColor === "#4a7560", accentColor);
+  check("the accent token changes", accentColor === "#e8c869", accentColor);
+  const ink = await page.evaluate(() => getComputedStyle(document.querySelector("a[href='/']")).color);
+  check("accent text uses the deeper gold", ink === "rgb(134, 101, 20)", ink);
 
   // Reload: the head script sets the accent before React runs.
   await page.goto(`${APP}/settings`, { waitUntil: "commit" });
   await page.waitForLoadState("domcontentloaded");
-  check("after a reload the accent is set before hydration", (await htmlAccent()) === "sage");
+  check("after a reload the accent is set before hydration", (await htmlAccent()) === "sunlight");
   await page.getByText("Accent color").waitFor();
-  check("New tags are gone on the next visit", (await page.locator("label").filter({ has: option("Sage") }).getByText("New").count()) === 0);
+  check("New tags are gone on the next visit", (await page.locator("label").filter({ has: option("Sunlight") }).getByText("New").count()) === 0);
   await page.goto(APP);
   await page.getByRole("heading", { name: "Today's missions", exact: true }).waitFor();
   check("visiting Settings clears the dot", (await dot()) === 0);
@@ -74,13 +76,13 @@ await suite("appearance", async (t) => {
   setXp(xpFor(8), "e2e#2");
   await page.reload();
   await page.getByTestId("unlock-dot").waitFor();
-  check("unlocks reached outside the app show on the next load", unlocks() === "accent:ocean,accent:sage,timer:bar,timer:flip", unlocks());
+  check("unlocks reached outside the app show on the next load", unlocks() === "accent:ocean,accent:sunlight,timer:bar,timer:flip", unlocks());
   await page.goto(`${APP}/settings`);
   await page.getByText("Timer style").waitFor();
   check("Flip clock is open, Hourglass locked", (await option("Flip clock").isEnabled()) && (await option("Hourglass").isDisabled()));
   await page.locator("label").filter({ has: option("Flip clock") }).click();
   for (let i = 0; i < 20 && !variants().includes("flip"); i++) await page.waitForTimeout(250);
-  check("choosing a timer keeps the accent", variants().includes('"timer": "flip"') && variants().includes('"accent": "sage"'), variants());
+  check("choosing a timer keeps the accent", variants().includes('"timer": "flip"') && variants().includes('"accent": "sunlight"'), variants());
 
   // The focus timer uses the chosen skin.
   await page.goto(APP);
@@ -117,6 +119,6 @@ await suite("appearance", async (t) => {
   await mp.getByText("Timer style").waitFor();
   await t.shot("4-mobile", mp);
   check("no horizontal scroll at 390px", !(await mp.evaluate(() => document.documentElement.scrollWidth > innerWidth)));
-  check("signing in again restores the saved accent", (await htmlAccent(mp)) === "sage");
+  check("signing in again restores the saved accent", (await htmlAccent(mp)) === "sunlight");
   check("no console or page errors", t.errors.length === 0, t.errors.join(" | "));
 });

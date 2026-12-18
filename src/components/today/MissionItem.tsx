@@ -64,7 +64,7 @@ export function MissionItem({
                         else setActionError(r.error ?? "Couldn't move the mission.");
                       })
                     }
-                    className="rounded-card px-3 py-1.5 text-accent hover:bg-accent-soft disabled:opacity-60"
+                    className="rounded-card px-3 py-1.5 text-accent-ink hover:bg-accent-soft disabled:opacity-60"
                   >
                     Move to {otherDay}
                   </button>
@@ -106,7 +106,7 @@ export function MissionItem({
             aria-checked={done}
             aria-label={`${done ? "Mark not done" : "Mark done"}: ${mission.title}`}
             onClick={() => onToggle(!done)}
-            className={`mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-chip border-2 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+            className={`mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-chip border-2 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-ink ${
               done ? "border-xp bg-xp text-on-accent" : "border-line bg-surface hover:border-xp"
             }`}
           >
@@ -138,7 +138,7 @@ export function MissionItem({
           <button
             type="button"
             onClick={() => setEditing(true)}
-            className="rounded-card px-1.5 py-0.5 text-xs text-ink-muted hover:bg-surface-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
+            className="rounded-card px-1.5 py-0.5 text-xs text-ink-muted hover:bg-surface-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-accent-ink"
             aria-label={`Edit ${mission.title}`}
           >
             Edit
@@ -153,7 +153,7 @@ export function MissionItem({
           type="button"
           onClick={() => setPicking(true)}
           aria-label={`Focus on ${mission.title}`}
-          className="ml-8 flex items-center gap-1.5 self-start rounded-chip border border-line px-3 py-1 text-xs font-medium text-accent hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent"
+          className="ml-8 flex items-center gap-1.5 self-start rounded-chip border border-line px-3 py-1 text-xs font-medium text-accent-ink hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent-ink"
         >
           <svg viewBox="0 0 16 16" className="size-3" aria-hidden>
             <path d="M4 3l9 5-9 5z" fill="currentColor" />
@@ -191,7 +191,7 @@ function FocusPicker({ missionId, title, onCancel }: { missionId: string; title:
             }}
             className={`rounded-chip border px-3 py-1 text-sm ${
               !custom && minutes === p.focusMinutes
-                ? "border-accent bg-accent-soft font-medium text-accent"
+                ? "border-accent bg-accent-soft font-medium text-accent-ink"
                 : "border-line bg-surface text-ink-muted hover:bg-canvas"
             }`}
           >
@@ -203,7 +203,7 @@ function FocusPicker({ missionId, title, onCancel }: { missionId: string; title:
           aria-pressed={custom}
           onClick={() => setCustom(true)}
           className={`rounded-chip border px-3 py-1 text-sm ${
-            custom ? "border-accent bg-accent-soft font-medium text-accent" : "border-line bg-surface text-ink-muted hover:bg-canvas"
+            custom ? "border-accent bg-accent-soft font-medium text-accent-ink" : "border-line bg-surface text-ink-muted hover:bg-canvas"
           }`}
         >
           Custom

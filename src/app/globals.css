@@ -16,7 +16,9 @@
   --ink: #1a1a1f;
   --ink-muted: #62626d;
   --line: #e6e6ea;
+  /* --accent fills (buttons, rings, borders); --accent-ink is accent-colored text and focus outlines. */
   --accent: #4f46e5;
+  --accent-ink: #4f46e5;
   --accent-soft: #eef0ff;
   --on-accent: #ffffff;
   --xp: #1f7a4a;
@@ -37,22 +39,29 @@
 
 /*
  * Accent variants, unlocked by level (DESIGN.md §11.3). Set as data-accent on
- * <html>; Indigo is the default above. Each must keep --on-accent readable.
+ * <html>; Indigo is the default above. Each must keep --on-accent readable on
+ * --accent and --accent-ink readable as text (contrast test).
  */
-:root[data-theme="minimal"][data-accent="sage"] {
-  --accent: #4a7560;
-  --accent-soft: #eaf2ed;
+:root[data-theme="minimal"][data-accent="sunlight"] {
+  /* A light gold: too light for white labels or text, so labels on it are dark and text uses a deeper gold. */
+  --accent: #e8c869;
+  --accent-ink: #866514;
+  --accent-soft: #fbf4dc;
+  --on-accent: #1a1a1f;
 }
 :root[data-theme="minimal"][data-accent="ocean"] {
   --accent: #0b6a94;
+  --accent-ink: #0b6a94;
   --accent-soft: #e5f2f8;
 }
 :root[data-theme="minimal"][data-accent="rose"] {
   --accent: #be2f62;
+  --accent-ink: #be2f62;
   --accent-soft: #fcecf2;
 }
 :root[data-theme="minimal"][data-accent="amber"] {
   --accent: #a85208;
+  --accent-ink: #a85208;
   --accent-soft: #fdf1e3;
 }
 
@@ -66,6 +75,7 @@
   --color-ink-muted: var(--ink-muted);
   --color-line: var(--line);
   --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
   --color-accent-soft: var(--accent-soft);
   --color-on-accent: var(--on-accent);
   --color-xp: var(--xp);
